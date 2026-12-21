@@ -42,9 +42,12 @@ function listarSkills(dir = SKILLS, base = 'skills') {
 }
 
 // arquivos que entram no pacote: [{ rel, abs }]
-export function arquivosDoPacote() {
+// skill com o arquivo ".so-pessoal" dentro = do negócio do dono: vai só no canal pessoal
+const skillsPessoais = () => (fs.existsSync(SKILLS) ? fs.readdirSync(SKILLS) : []).filter((n) => fs.existsSync(path.join(SKILLS, n, '.so-pessoal')));
+export function arquivosDoPacote({ publico = false } = {}) {
   const app = git(APP, 'ls-files').split('\n').filter(Boolean).map((rel) => ({ rel, abs: path.join(APP, rel) }));
-  return [...app, ...listarSkills()].filter((f) => !FORA.some((r) => r.test(f.rel)) && fs.existsSync(f.abs));
+  const fora = publico ? skillsPessoais().map((n) => `skills/${n}/`) : [];
+  return [...app, ...listarSkills()].filter((f) => !FORA.some((r) => r.test(f.rel)) && !fora.some((p) => f.rel.startsWith(p)) && fs.existsSync(f.abs));
 }
 
 // o marcador só vale como COMENTÁRIO no começo da linha (<!-- … -->, // … ou # …)
@@ -96,7 +99,7 @@ export function montarCanal(c) {
   for (const n of fs.readdirSync(dir)) if (n !== '.git') fs.rmSync(path.join(dir, n), { recursive: true, force: true });
   const proibidas = c.publico ? palavrasPessoais() : [];
   const problemas = [];
-  const arquivos = arquivosDoPacote();
+  const arquivos = arquivosDoPacote({ publico: c.publico });
   for (const f of arquivos) {
     const destino = path.join(dir, f.rel);
     fs.mkdirSync(path.dirname(destino), { recursive: true });

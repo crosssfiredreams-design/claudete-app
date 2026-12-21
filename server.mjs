@@ -10,14 +10,19 @@ import { fileURLToPath } from 'node:url';
 import * as reserva from './reserva.mjs'; // plano B offline: cérebro (Ollama) e voz locais
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const WORKDIR = process.env.WORKDIR || path.resolve(ROOT, '..');
-const DATA = path.join(ROOT, 'data', 'conversas');
+// 📁 pasta da Claudete (pasta.mjs): escolhida pela pessoa; sem escolha, no Mac mestre fica como sempre foi
+const PASTA = (await import('./pasta.mjs')).resolver();
+const WORKDIR = PASTA.workdir;
+const DATA = PASTA.conversas;
 const PUBLIC = path.join(ROOT, 'public');
 const PORT = Number(process.env.PORT || 4545);
 // chaves de API salvas pela aba 🔑 (ficam fora da Claudete, em ~/Library/Application Support/Claudete)
 try { (await import('./chaves.mjs')).aplicarChaves(); } catch (e) { console.log('chaves não carregadas:', e.message); }
 const CLAUDE_BIN = process.env.CLAUDE_BIN || 'claude';
-fs.mkdirSync(DATA, { recursive: true });
+if (PASTA.pronta) fs.mkdirSync(DATA, { recursive: true }); // disco desligado/1ª vez: NUNCA cria pasta vazia
+else console.log(`📁 Pasta da Claudete: ${PASTA.motivo} — esperando a pessoa resolver na tela.`);
+// sair limpo faz o vigia religar (com a pasta/versão nova)
+const religar = () => { if (process.env.CLAUDETE_VIGIA) setTimeout(() => process.exit(0), 1500); else console.log('Reinicie a Claudete para aplicar.'); };
 
 const rodando = new Map(); // id da conversa -> processo do claude
 
@@ -193,7 +198,11 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   const m = p.match(/^\/api\/conversas\/([\w-]+)(\/\w+)?$/);
   try {
-    if (p === '/api/info') return json(res, 200, { workdir: WORKDIR, elevenlabs: !!process.env.ELEVENLABS_API_KEY, ollama: await reserva.ollamaOk(), online: await reserva.online() });
+    if (p.startsWith('/api/pasta')) return (await import('./pasta.mjs')).rotaPasta(req, res, url, json, corpo, { ocupado: () => rodando.size > 0, reiniciar: religar });
+    // sem pasta pronta (1ª vez ou disco desligado): só a tela de pasta funciona
+    if (!PASTA.pronta && (p.startsWith('/api/') || p === '/arquivo') && !['/api/info', '/api/atualizar', '/api/login'].some((x) => p.startsWith(x)))
+      return json(res, 503, { erro: PASTA.motivo === 'primeira vez' ? 'escolha a pasta da Claudete primeiro' : `a pasta da Claudete não está disponível (${PASTA.motivo})`, pasta: true });
+    if (p === '/api/info') return json(res, 200, { workdir: WORKDIR, pastaPronta: PASTA.pronta, elevenlabs: !!process.env.ELEVENLABS_API_KEY, ollama: await reserva.ollamaOk(), online: await reserva.online() });
     if (p === '/api/conversas' && req.method === 'GET') return json(res, 200, listar());
     if (p === '/api/conversas' && req.method === 'POST') {
       const c = { id: crypto.randomUUID(), titulo: 'Nova conversa', mensagens: [], sessionId: null, criado: Date.now() };
@@ -250,8 +259,7 @@ const server = http.createServer(async (req, res) => {
     // 🔄 atualizações pelo GitHub privado (código em atualizar.mjs)
     if (p.startsWith('/api/atualizar')) return (await import('./atualizar.mjs')).rotaAtualizar(req, res, url, json, corpo, {
       ocupado: () => rodando.size > 0,
-      // sob o vigia: sair faz ele religar já com o código novo (e desfazer sozinho se não ligar)
-      reiniciar: () => { if (process.env.CLAUDETE_VIGIA) setTimeout(() => process.exit(0), 1500); else console.log('🔄 Atualizado — reinicie a Claudete para usar a versão nova.'); },
+      reiniciar: religar, // sob o vigia: religa já com o código novo (e desfaz sozinho se não ligar)
     });
     if (p.startsWith('/api/chaves')) return (await import('./chaves.mjs')).rotaChaves(req, res, url, json, corpo);
     // aba Conectores (MCP): catálogo, busca no registro oficial, instalar/remover/testar (código em conectores.mjs)
@@ -291,6 +299,8 @@ server.listen(PORT, '127.0.0.1', () => {
   if (process.env.ABRIR !== '0') exec(`open -a Safari "${u}" || open "${u}"`);
   // ficou de pé 20 s depois de uma atualização → a versão nova "provou que liga"
   setTimeout(async () => { try { (await import('./atualizar.mjs')).confirmarQueLigou(); } catch {} }, 20000).unref();
+  // app instalado: garante as skills do pacote dentro da pasta da Claudete (útil logo depois de escolher/trocar a pasta)
+  if (PASTA.pronta) import('./atualizar.mjs').then((a) => a.instalarSkills()).catch(() => {});
 });
 
 // 💾 cópia de segurança sozinha: 5 min depois de ligar e depois a cada 3 h (histórico git + cópia do dia no SSD).

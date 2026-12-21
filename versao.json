@@ -1,12 +1,21 @@
 {
-  "versao": "1.2.0",
-  "data": "21/12/2026, 16:57:15",
+  "versao": "1.3.0",
+  "data": "21/12/2026, 17:11:24",
   "novidades": [
-    "A atualização agora chega em duas versões: a pessoal e a de todo mundo",
-    "As skills vão junto na atualização (skills novas também)",
-    "Na versão de todo mundo não vai nada pessoal: sem chaves, canal, pastas ou métricas"
+    "Na primeira vez que abre, a Claudete pede para escolher a pasta dela (conversas, skills e arquivos)",
+    "Botão 📁 Pasta: troca de pasta copiando e conferindo tudo (a antiga não é apagada)",
+    "Se a pasta estiver num disco desligado, ela avisa e espera — nunca cria uma pasta vazia"
   ],
   "historico": [
+    {
+      "versao": "1.2.0",
+      "data": "21/12/2026, 16:57:15",
+      "novidades": [
+        "A atualização agora chega em duas versões: a pessoal e a de todo mundo",
+        "As skills vão junto na atualização (skills novas também)",
+        "Na versão de todo mundo não vai nada pessoal: sem chaves, canal, pastas ou métricas"
+      ]
+    },
     {
       "versao": "1.1.2",
       "data": "21/12/2026, 16:36:37",

@@ -707,7 +707,7 @@ lerBtn.onclick = () => { pref.lerResp = !pref.lerResp; guardar(); lerBtn.classLi
 // ---------- início ----------
 (async () => {
   info = await api('/api/info');
-  $('#pasta').textContent = '📁 ' + info.workdir;
+  $('#pasta').textContent = '📁 ' + (info.workdir || 'pasta ainda não escolhida');
   if (!info.elevenlabs) $('#motorVoz option[value=eleven]').disabled = true;
   else if (pref.motorVoz == null || !pref.vozEscolhida) { $('#motorVoz').value = 'eleven'; pref.motorVoz = 'eleven'; pref.vozEscolhida = true; guardar(); } // voz natural por padrão
   await carregarLista();

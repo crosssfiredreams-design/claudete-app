@@ -77,3 +77,11 @@
 /* 🔄 painel de atualizações */
 .atuVersao{margin:6px 0 8px}.atuVersao ul{margin:4px 0 0 18px;padding:0}.atuVersao li{margin:2px 0}.atuVersao small{opacity:.6}
 #atuCorpo select{margin-left:6px}
+
+/* 📁 pasta da Claudete */
+.pastaEscolher .acoesLogin{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pastaEscolher input{flex:1;min-width:280px;padding:8px 10px;border-radius:10px;border:1px solid rgba(0,0,0,.15);font:inherit;background:transparent;color:inherit}
+.pastaTela{z-index:9999}
+.pastaTela .caixaPainel{max-width:720px}
+#pastaCorpo code,.pastaTela code{word-break:break-all}
+.pastaTela .caixaPainel{height:auto;max-height:90vh}

@@ -12,6 +12,7 @@
 import { execFileSync, execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { resolver as resolverPasta } from './pasta.mjs';
 
 const APP = path.dirname(new URL(import.meta.url).pathname);
 const DADOS = path.join(APP, 'data');
@@ -98,7 +99,9 @@ export function instalarSkills() {
   if (papel() === 'mestre') return [];
   const origem = path.join(APP, 'skills');
   if (!fs.existsSync(origem)) return [];
-  const destino = path.join(process.env.WORKDIR || path.resolve(APP, '..'), '.claude', 'skills');
+  const r = resolverPasta();
+  if (!r.pronta || !r.workdir) return [];
+  const destino = path.join(r.workdir, '.claude', 'skills');
   const feitas = [];
   for (const n of fs.readdirSync(origem, { withFileTypes: true })) {
     if (!n.isDirectory()) continue;
