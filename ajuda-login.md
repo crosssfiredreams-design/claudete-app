@@ -1,0 +1,44 @@
+# Manual de login da Claudete (o cérebro offline lê este arquivo)
+
+A Claudete tem DOIS logins do Claude, ambos da mesma assinatura (sem cobrança extra):
+
+1. **Login normal (principal):** o login da conta feito no Mac (com a digital / navegador). É sempre o primeiro a ser usado.
+2. **Login reserva (token de 1 ano):** um código que começa com `sk-ant-oat01-`, guardado no Keychain (cofre de senhas do Mac).
+   Só entra quando o login normal falha. Vale cerca de 1 ano, e para de valer na hora se for cancelado (revogado) na conta.
+
+## O jeito mais fácil: aba 🔐 Login da Claudete
+Na barra da esquerda tem o botão **🔐 Login** (o cadeado; o 🔑 APIs é outra coisa). Lá aparece se cada login está funcionando, e tem botões que fazem tudo:
+- **"Entrar de novo (login normal)"**: abre o Terminal já com o Claude aberto e pede o login.
+- **"✨ Gerar e salvar sozinho"** (o mais fácil): abre o navegador, você só clica em **Authorize**, e a Claudete pega o código, testa e salva sozinha. O token antigo só é trocado se o novo funcionar.
+- **"Gerar token novo (manual)"**: abre o Terminal com o comando que cria o token reserva (aí precisa copiar e colar o código).
+- **Campo "Colar o token reserva"** + botão **Salvar e testar**: guarda o token no Keychain e confere se funciona.
+
+## Passo a passo — LOGIN NORMAL caiu
+Sinais: "Invalid API key", "Please run /login", "Not logged in", "OAuth token has expired", "401", "authentication_error".
+1. Abra o **Terminal** (aperte ⌘ + espaço, digite **Terminal** e aperte Enter).
+2. Digite este comando e aperte Enter:
+   `claude`
+3. Quando o Claude abrir, digite e aperte Enter:
+   `/login`
+4. Escolha a opção da **assinatura** (em inglês: "Claude account with subscription"). NÃO escolha "Anthropic Console" (essa cobra por uso).
+5. O navegador abre: entre na conta e clique em **Authorize** (Autorizar).
+6. Volte pro Terminal. Quando aparecer "Login successful", digite `/exit` e aperte Enter.
+7. Volte pra Claudete e mande uma mensagem pra testar.
+
+## Passo a passo — gerar TOKEN RESERVA novo (vencido ou cancelado)
+Sinais: na aba 🔐 Login o reserva aparece "não funciona", ou o aviso "o login reserva também não funcionou".
+1. Abra o **Terminal**.
+2. Digite e aperte Enter:
+   `claude setup-token`
+3. O navegador abre: entre na conta e clique em **Authorize**.
+4. O Terminal mostra um código longo que começa com `sk-ant-oat01-`. Selecione e copie (⌘ + C).
+5. Na Claudete, abra **🔐 Login**, cole no campo **"Colar o token reserva"** e clique em **Salvar e testar**.
+   (Se preferir pelo Terminal: `security add-generic-password -U -a claudete -s claudete-windows-claude-token -w COLE_O_TOKEN_AQUI`)
+6. NUNCA mande esse código em chat, print ou e-mail: quem tiver ele usa a sua conta.
+
+## Outros problemas que parecem login mas NÃO são
+- "usage limit" / "limit reached" / "rate limit": acabou o limite de 5 horas ou da semana. Os dois logins são da MESMA conta, então o reserva não ajuda: é esperar renovar (veja a aba 📊 Uso).
+- "529" / "overloaded" / "503": o Claude está sobrecarregado ou fora do ar. Esperar uns minutos.
+- "ENOTFOUND" / "network" / "fetch failed": sem internet. Conferir o Wi-Fi.
+- "command not found: claude": o Claude Code sumiu do Mac. No Terminal: `curl -fsSL https://claude.ai/install.sh | bash` e depois fechar e abrir o Terminal.
+- "Ollama não está rodando" (o cérebro offline): no Terminal, `brew services start ollama`.

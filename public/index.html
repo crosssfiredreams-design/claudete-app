@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claudete</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/skills.css">
+<link rel="stylesheet" href="/mascote.css">
+<link rel="stylesheet" href="/topo.css">
+</head>
+<body>
+<aside id="lateral">
+  <div class="marca">✳︎ Claudete</div>
+  <button id="nova" class="nova">＋ Nova conversa</button>
+  <input id="busca" placeholder="Buscar conversas…">
+  <nav class="atalhos">
+    <button id="abrirSkills" title="Ver, usar, baixar e apagar as skills instaladas">🧩 Skills</button>
+    <button id="abrirConectores" title="Conectar Gmail, Drive, Canva… e instalar ferramentas (MCP)">🔌 Conectores</button>
+    <button id="abrirChaves" title="Colar e testar chaves de API (ElevenLabs, Magnific, OpenAI…)">🔑 APIs</button>
+    <button id="abrirLogin" title="Ver se o login do Claude está funcionando e entrar de novo">🔐 Login</button>
+    <button id="abrirUso" title="Quanto da assinatura Claude já foi usado (sessão e semana)">📊 Uso</button>
+    <button id="abrirAtualizar" title="Versão da Claudete: enviar atualização (Mac mestre) ou atualizar o app instalado">🔄 Atualizar</button>
+  </nav>
+  <nav id="lista"></nav>
+  <div class="rodape" id="pasta"></div>
+</aside>
+
+<main>
+  <header>
+    <button id="menu" title="Mostrar/ocultar conversas">☰</button>
+    <h1 id="titulo" title="Clique duas vezes para renomear">Nova conversa</h1>
+    <div class="controles">
+      <label title="O que o Claude pode fazer sem pedir">Permissões
+        <select id="modo">
+          <option value="default">Só leitura (seguro)</option>
+          <option value="acceptEdits" selected>Editar arquivos</option>
+          <option value="bypassPermissions">Liberar tudo (terminal)</option>
+        </select>
+      </label>
+      <label>Modelo
+        <select id="modelo">
+          <option value="">Padrão</option>
+          <option value="opus">Opus</option>
+          <option value="sonnet">Sonnet</option>
+          <option value="haiku">Haiku</option>
+          <optgroup label="🏠 Local (offline, sem ferramentas)">
+            <option value="local:qwen3:14b">Qwen3 14B (local)</option>
+            <option value="local:gemma3:12b">Gemma 3 12B (local)</option>
+          </optgroup>
+        </select>
+      </label>
+      <label>Voz
+        <select id="motorVoz">
+          <option value="mac">Mac (nativa)</option>
+          <option value="eleven">ElevenLabs</option>
+          <option value="local">🏠 Local (Kokoro, offline)</option>
+        </select>
+      </label>
+      <button id="lerResp" class="chip" title="Ler respostas em voz alta">🔈 Ler respostas</button>
+      <label class="volFala" title="Volume da narração (também por voz: “mais alto” / “mais baixo”)">
+        <span id="volIcone">🔊</span><input type="range" id="volFala" min="0" max="100" step="5" value="100"><span id="volNum">100%</span>
+      </label>
+      <button id="conversaVoz" class="chip" title="Fala → envia sozinho → responde em voz → volta a ouvir">🎙️ Modo conversa</button>
+    </div>
+  </header>
+
+  <section id="mensagens">
+    <div id="vazio" class="vazio">
+      <div class="logo">✳︎</div>
+      <h2>Como posso ajudar hoje?</h2>
+      <p>Tudo o que você pedir aqui roda no Claude Code, no terminal desta máquina.</p>
+    </div>
+  </section>
+
+  <footer>
+    <div id="player" class="player" hidden>
+      <span class="pOnda" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span id="pTexto" class="pTexto"></span>
+      <button id="pPausa" title="Pausar">⏸</button>
+      <button id="pPular" title="Pular esta frase">⏭</button>
+      <button id="pParar" title="Parar a leitura (Esc)">⏹</button>
+      <select id="pVel" title="Velocidade da leitura">
+        <option value="0.8">0.8×</option><option value="1">1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option>
+        <option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option>
+      </select>
+      <select id="pVoz" title="Voz do Mac"></select>
+    </div>
+    <div id="statusVoz" class="statusVoz"></div>
+    <div id="anexos" class="anexos"></div>
+    <div class="caixa">
+      <button id="clipe" class="redondo" title="Anexar imagem, vídeo ou áudio (ou arraste para a janela / cole com ⌘V)">📎</button>
+      <input id="arquivoAnexo" type="file" multiple accept="image/*,video/*,audio/*,.pdf,.txt,.md,.srt,.json,.csv" hidden>
+      <textarea id="entrada" rows="1" placeholder="Escreva, fale ou arraste um arquivo…"></textarea>
+      <div class="acoes">
+        <button id="mic" class="redondo" title="Ditar (⌥ Espaço)">🎤</button>
+        <button id="enviar" class="redondo enviar" title="Enviar (Enter)">↑</button>
+      </div>
+    </div>
+    <div class="dica">Enter envia · Shift+Enter quebra linha · ⌥ Espaço liga o microfone · arraste ou cole arquivos</div>
+  </footer>
+</main>
+<script src="/traduzir.js"></script>
+<script src="/comandos.js"></script>
+<script src="/app.js"></script>
+<script src="/skills.js"></script>
+<script src="/conectores.js"></script>
+<script src="/uso-chaves.js"></script>
+<script src="/login.js"></script>
+<script src="/atualizar.js"></script>
+<script src="/mascote.js"></script>
+<script src="/topo.js"></script>
+</body>
+</html>

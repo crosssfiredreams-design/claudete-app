@@ -1,0 +1,20 @@
+/* ---------- opções do topo recolhíveis (setinha) ---------- */
+header { row-gap: 0; }
+#seta { border: 1px solid var(--borda); background: var(--cartao); color: var(--suave); width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; padding: 0; flex: none; cursor: pointer; transition: color .2s, border-color .2s; }
+#seta:hover { color: var(--texto); border-color: var(--laranja); }
+#seta svg { width: 14px; height: 14px; transition: transform .35s ease; }
+header:not(.recolhido) #seta svg { transform: rotate(180deg); }
+header .controles { flex-basis: 100%; overflow: hidden; max-height: 160px; opacity: 1; transform: translateY(0); padding-top: 10px;
+  transition: max-height .4s ease, opacity .3s ease, transform .4s ease, padding .4s ease; }
+header.recolhido .controles { max-height: 0; opacity: 0; transform: translateY(-12px); padding-top: 0; pointer-events: none; }
+
+/* 🔊 volume da narração */
+.volFala { gap: 6px !important; border: 1px solid var(--borda); background: var(--cartao); border-radius: 999px; padding: 2px 10px 2px 8px; }
+#volIcone { cursor: pointer; font-size: 14px; width: 18px; text-align: center; user-select: none; }
+#volNum { min-width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
+#volFala { -webkit-appearance: none; appearance: none; width: 96px; height: 4px; border-radius: 4px; cursor: pointer;
+  background: linear-gradient(to right, var(--laranja) 0 var(--pct, 100%), var(--borda) var(--pct, 100%) 100%); }
+#volFala::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff;
+  border: 2px solid var(--laranja); box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s; }
+#volFala:hover::-webkit-slider-thumb { transform: scale(1.15); }

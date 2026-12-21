@@ -1,0 +1,281 @@
+// 🔄 Atualizações da Claudete pelo GitHub. O mestre envia para DOIS canais de uma vez (canais.mjs):
+//   versão pessoal (GitHub privado) e versão de todo mundo (GitHub público, sem nada do dono).
+//
+//  • MESTRE (o Mac onde a Claudete é criada): botão "📤 Enviar atualização" → confere se o código não tem erro,
+//    sobe o número da versão, escreve as novidades, passa na trava de chaves e envia pro GitHub.
+//  • CLIENTE (o app instalado no Windows/outro Mac): "🔄 Procurar atualização" / "Atualizar agora" → baixa a versão
+//    nova, instala o que precisar (npm) e reinicia. "↩️ Voltar para a versão anterior" desfaz.
+//    Se a versão nova NÃO ligar, o vigia.mjs volta sozinho para a anterior.
+//
+// O que a atualização NUNCA mexe: chaves (Application Support), token (Keychain), conversas e ajustes (pasta data/).
+// Quem é mestre: arquivo data/papel.json {"papel":"mestre"} (não vai pro GitHub) ou CLAUDETE_PAPEL=mestre.
+import { execFileSync, execFile } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const APP = path.dirname(new URL(import.meta.url).pathname);
+const DADOS = path.join(APP, 'data');
+const ARQ_VERSAO = path.join(APP, 'versao.json');
+const PENDENTE = path.join(DADOS, 'atualizacao-pendente.json'); // existe enquanto a versão nova ainda não provou que liga
+const ULTIMA = path.join(DADOS, 'atualizacao-ultima.json');     // a última troca de versão (pra poder voltar)
+const DESFEITA = path.join(DADOS, 'atualizacao-desfeita.json'); // o vigia escreve aqui quando volta sozinho
+
+const git = (...a) => execFileSync('git', ['-C', APP, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000 }).trim();
+const lerJSON = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const gravarJSON = (f, o) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(o, null, 2)); };
+const hoje = () => new Date().toLocaleString('pt-BR');
+
+export function papel() {
+  if (process.env.CLAUDETE_PAPEL) return process.env.CLAUDETE_PAPEL === 'mestre' ? 'mestre' : 'cliente';
+  return lerJSON(path.join(DADOS, 'papel.json'))?.papel === 'mestre' ? 'mestre' : 'cliente';
+}
+
+function versaoDe(ref) {
+  try { return ref ? JSON.parse(git('show', `${ref}:versao.json`)) : lerJSON(ARQ_VERSAO); } catch { return null; }
+}
+const numeros = (v) => String(v || '0.0.0').split('.').map((n) => parseInt(n, 10) || 0);
+function maior(a, b) { // a > b ?
+  const x = numeros(a), y = numeros(b);
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
+  return false;
+}
+function subir(v, tipo) {
+  const [M, m, p] = numeros(v);
+  return tipo === 'grande' ? `${M + 1}.0.0` : tipo === 'media' ? `${M}.${m + 1}.0` : `${M}.${m}.${p + 1}`;
+}
+
+// erros do git/rede em português
+function ptGit(e) {
+  const t = String(e?.stderr || e?.message || e);
+  if (/Could not resolve host|unable to access|Failed to connect|timed out|ETIMEDOUT/i.test(t)) return 'sem internet (ou o GitHub está fora do ar) — tente de novo daqui a pouco';
+  if (/Authentication failed|could not read Username|403|denied|not found/i.test(t)) return 'o GitHub não liberou o acesso — o login do GitHub neste computador precisa ser refeito';
+  if (/rejected|non-fast-forward|fetch first/i.test(t)) return 'o GitHub tem uma versão que este computador não tem — chame o Claude pra resolver';
+  return t.split('\n').filter(Boolean).slice(-1)[0]?.slice(0, 200) || 'erro desconhecido';
+}
+
+// ---------- situação atual ----------
+export function situacao() {
+  const v = versaoDe() || { versao: '0.0.0', historico: [] };
+  let mudancasLocais = 0;
+  try { mudancasLocais = git('status', '--porcelain').split('\n').filter(Boolean).length; } catch {}
+  return {
+    papel: papel(),
+    versao: v.versao, data: v.data, novidades: v.novidades || [], historico: (v.historico || []).slice(0, 15),
+    mudancasLocais, // no mestre: quantos arquivos mudaram desde o último envio
+    voltarPara: papel() === 'mestre' ? null : alvoVoltar()?.versao || null,
+    ultima: lerJSON(ULTIMA), pendente: lerJSON(PENDENTE), desfeita: lerJSON(DESFEITA),
+  };
+}
+
+// ---------- CLIENTE: procurar / aplicar / voltar ----------
+export function procurar() {
+  try { git('fetch', '-q', 'origin', 'main', '--tags', '--force'); } catch (e) { return { ok: false, erro: ptGit(e) }; }
+  const local = versaoDe(), remota = versaoDe('origin/main');
+  if (!remota) return { ok: false, erro: 'não achei a versão no GitHub' };
+  const temNova = maior(remota.versao, local?.versao);
+  // novidades de todas as versões entre a minha e a nova
+  const lista = [remota, ...(remota.historico || [])].filter((h) => h?.versao && maior(h.versao, local?.versao));
+  return { ok: true, atual: local?.versao, nova: remota.versao, temNova, novidades: lista.map((h) => ({ versao: h.versao, data: h.data, novidades: h.novidades || [] })) };
+}
+
+function instalarDependencias(de, para) {
+  let mudou = [];
+  try { mudou = git('diff', '--name-only', de, para).split('\n').filter((f) => /(^|\/)package(-lock)?\.json$/.test(f)); } catch {}
+  const pastas = [...new Set(mudou.map((f) => path.dirname(f)))];
+  const feitos = [];
+  for (const d of pastas) {
+    const cwd = path.join(APP, d);
+    if (!fs.existsSync(path.join(cwd, 'package.json'))) continue;
+    execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['install', '--no-audit', '--no-fund'], { cwd, stdio: 'ignore', timeout: 10 * 60e3 });
+    feitos.push(d === '.' ? 'principal' : d);
+  }
+  return feitos;
+}
+
+// 🧩 skills que vêm na atualização (pasta skills/ do pacote) → <pasta de trabalho>/.claude/skills, onde o Claude Code
+// procura. Só troca as skills que vieram no pacote; skills que a pessoa criou por conta própria ficam como estão.
+export function instalarSkills() {
+  if (papel() === 'mestre') return [];
+  const origem = path.join(APP, 'skills');
+  if (!fs.existsSync(origem)) return [];
+  const destino = path.join(process.env.WORKDIR || path.resolve(APP, '..'), '.claude', 'skills');
+  const feitas = [];
+  for (const n of fs.readdirSync(origem, { withFileTypes: true })) {
+    if (!n.isDirectory()) continue;
+    try {
+      fs.mkdirSync(destino, { recursive: true });
+      fs.cpSync(path.join(origem, n.name), path.join(destino, n.name), { recursive: true, force: true });
+      feitas.push(n.name);
+    } catch (e) { console.log(`skill ${n.name} não instalou: ${e.message}`); }
+  }
+  return feitas;
+}
+
+// troca o código para `alvo` (commit) guardando de onde saiu; quem reinicia é quem chamou
+function trocarPara(alvo, { motivo }) {
+  const de = git('rev-parse', 'HEAD'), deVersao = versaoDe()?.versao;
+  // se alguém mexeu nos arquivos deste computador, guarda a mexida (git stash) em vez de perder
+  let guardou = false;
+  if (git('status', '--porcelain', '--untracked-files=no')) { git('stash', 'push', '-q', '-m', `mexidas locais antes de ${motivo} (${hoje()})`); guardou = true; }
+  git('reset', '-q', '--hard', alvo);
+  const deps = instalarDependencias(de, alvo);
+  const skills = instalarSkills();
+  const registro = { de, deVersao, para: git('rev-parse', 'HEAD'), paraVersao: versaoDe()?.versao, quando: hoje(), motivo, guardouMexidas: guardou, dependencias: deps, skills };
+  return registro;
+}
+
+export function aplicar() {
+  if (papel() === 'mestre') return { ok: false, erro: 'este é o computador MESTRE — aqui a gente envia atualização, não recebe' };
+  const p = procurar();
+  if (!p.ok) return p;
+  if (!p.temNova) return { ok: true, nada: true, versao: p.atual };
+  try {
+    const r = trocarPara('origin/main', { motivo: `atualização ${p.atual} → ${p.nova}` });
+    gravarJSON(ULTIMA, r); gravarJSON(PENDENTE, r);
+    try { fs.unlinkSync(DESFEITA); } catch {}
+    return { ok: true, de: p.atual, para: p.nova, reiniciar: true };
+  } catch (e) { return { ok: false, erro: ptGit(e) }; }
+}
+
+// para onde o "Voltar" leva: sempre uma versão MAIS VELHA que a atual
+function alvoVoltar() {
+  const atual = versaoDe()?.versao;
+  const u = lerJSON(ULTIMA);
+  if (u?.de && maior(atual, u.deVersao)) return { alvo: u.de, versao: u.deVersao };
+  let tags = [];
+  try { tags = git('tag', '--list', 'v*').split('\n').filter(Boolean).map((t) => t.slice(1)).filter((t) => maior(atual, t)).sort((a, b) => (maior(a, b) ? -1 : 1)); } catch {}
+  return tags.length ? { alvo: 'v' + tags[0], versao: tags[0] } : null;
+}
+
+export function voltar() {
+  if (papel() === 'mestre') return { ok: false, erro: 'no MESTRE não tem "voltar" por aqui (é onde o código é feito) — use as cópias de segurança' };
+  const a = alvoVoltar();
+  if (!a) return { ok: false, erro: 'não há versão anterior guardada' };
+  const { alvo, versao: alvoVersao } = a;
+  try {
+    const r = trocarPara(alvo, { motivo: `voltar para a versão ${alvoVersao}` });
+    gravarJSON(ULTIMA, r);
+    try { fs.unlinkSync(PENDENTE); } catch {}
+    return { ok: true, para: r.paraVersao, reiniciar: true };
+  } catch (e) { return { ok: false, erro: ptGit(e) }; }
+}
+
+// chamado pelo servidor depois de ficar de pé por um tempo: a versão nova "provou que liga"
+export function confirmarQueLigou() {
+  const p = lerJSON(PENDENTE);
+  if (!p) return;
+  try { fs.unlinkSync(PENDENTE); } catch {}
+  console.log(`🔄 Atualização confirmada: versão ${p.paraVersao} ligou certinho.`);
+}
+
+// usado pelo vigia.mjs quando o servidor cai logo depois de uma atualização
+export function desfazerSozinho(motivoQueda) {
+  const p = lerJSON(PENDENTE);
+  if (!p?.de) return null;
+  try { fs.unlinkSync(PENDENTE); } catch {}
+  try {
+    const r = trocarPara(p.de, { motivo: `a versão ${p.paraVersao} não ligou` });
+    gravarJSON(ULTIMA, r);
+    const d = { versaoRuim: p.paraVersao, voltouPara: r.paraVersao, quando: hoje(), motivo: motivoQueda };
+    gravarJSON(DESFEITA, d);
+    return d;
+  } catch (e) { return { erro: ptGit(e) }; }
+}
+
+// ---------- MESTRE: enviar ----------
+function arquivosDeCodigo(dir = APP, base = '') {
+  const out = [];
+  for (const n of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (['node_modules', 'data', '.git'].includes(n.name)) continue;
+    const rel = path.join(base, n.name);
+    if (n.isDirectory()) out.push(...arquivosDeCodigo(path.join(dir, n.name), rel));
+    else if (/\.(mjs|js)$/.test(n.name)) out.push(rel);
+  }
+  return out;
+}
+
+export function conferirCodigo() {
+  const erros = [];
+  for (const f of arquivosDeCodigo()) {
+    try { execFileSync(process.execPath, ['--check', f], { cwd: APP, stdio: 'pipe' }); }
+    catch (e) { erros.push(`${f}: ${String(e.stderr).split('\n').find((l) => /Error/.test(l)) || 'erro'}`); }
+  }
+  return erros;
+}
+
+export async function enviar({ tipo = 'pequena', novidades = '' } = {}) {
+  if (papel() !== 'mestre') return { ok: false, erro: 'só o computador MESTRE envia atualização' };
+  const linhas = String(novidades).split('\n').map((l) => l.replace(/^[\s•\-*]+/, '').trim()).filter(Boolean).slice(0, 30);
+  if (!linhas.length) return { ok: false, erro: 'escreva pelo menos uma novidade (o que mudou)' };
+  const erros = conferirCodigo();
+  if (erros.length) return { ok: false, erro: 'NÃO enviei: tem arquivo com erro de código', detalhes: erros.slice(0, 8) };
+  const problemas = await conferirCanais();
+  if (problemas.length) return { ok: false, erro: 'NÃO enviei: achei algo que não pode sair deste Mac', detalhes: problemas.slice(0, 8) };
+
+  const atual = versaoDe() || { versao: '1.0.0', historico: [] };
+  const nova = subir(atual.versao, tipo);
+  const anterior = atual.novidades ? [{ versao: atual.versao, data: atual.data, novidades: atual.novidades }] : [];
+  const v = { versao: nova, data: hoje(), novidades: linhas, historico: [...anterior, ...(atual.historico || [])].slice(0, 50) };
+  gravarJSON(ARQ_VERSAO, v);
+  try {
+    const { historico } = await import('./copia-seguranca.mjs'); // mesma trava de chaves da cópia de segurança
+    historico(`versão ${nova} — ${linhas[0]}`.slice(0, 120));
+  } catch (e) { gravarJSON(ARQ_VERSAO, atual); return { ok: false, erro: String(e.message).split('\n')[0] }; }
+  try { git('tag', '-f', `v${nova}`); } catch {}
+  // 📦 manda para os DOIS canais: pessoal (GitHub privado) e público (versão de todo mundo)
+  const { CANAIS, enviarCanal } = await import('./canais.mjs');
+  const canais = [];
+  for (const c of CANAIS) {
+    try { canais.push(enviarCanal(c, nova, `versão ${nova} — ${linhas[0]}`.slice(0, 120))); }
+    catch (e) { canais.push({ canal: c.nome, ok: false, erro: ptGit(e) }); }
+  }
+  const falhou = canais.filter((c) => !c.ok);
+  if (falhou.length) return { ok: false, versao: nova, canais, erro: `versão ${nova} salva aqui, mas ` + falhou.map((c) => `${NOME_CANAL[c.canal]}: ${c.erro}`).join(' · ') + ' — clique em Enviar de novo depois de resolver' };
+  return { ok: true, versao: nova, de: atual.versao, canais };
+}
+const NOME_CANAL = { pessoal: 'versão pessoal', publico: 'versão de todo mundo' };
+
+// antes de subir a versão: monta os dois canais "de mentira" pra ver se algo pessoal ou chave iria junto
+async function conferirCanais() {
+  const { CANAIS, montarCanal } = await import('./canais.mjs');
+  const problemas = [];
+  for (const c of CANAIS) {
+    try { problemas.push(...montarCanal(c).problemas.map((p) => `${NOME_CANAL[c.nome]} → ${p}`)); }
+    catch (e) { problemas.push(`${NOME_CANAL[c.nome]} → ${ptGit(e)}`); }
+  }
+  return problemas;
+}
+
+// ---------- rotas /api/atualizar/* ----------
+export async function rotaAtualizar(req, res, url, json, corpo, { ocupado, reiniciar }) {
+  const p = url.pathname;
+  if (p === '/api/atualizar' && req.method === 'GET') return json(res, 200, situacao());
+  if (p === '/api/atualizar/procurar' && req.method === 'POST') return json(res, 200, procurar());
+  if (p === '/api/atualizar/aplicar' && req.method === 'POST') {
+    if (ocupado()) return json(res, 409, { erro: 'tem conversa rodando — espere ela terminar e clique de novo' });
+    const r = aplicar(); json(res, r.ok ? 200 : 500, r);
+    if (r.reiniciar) reiniciar();
+    return;
+  }
+  if (p === '/api/atualizar/voltar' && req.method === 'POST') {
+    if (ocupado()) return json(res, 409, { erro: 'tem conversa rodando — espere ela terminar e clique de novo' });
+    const r = voltar(); json(res, r.ok ? 200 : 500, r);
+    if (r.reiniciar) reiniciar();
+    return;
+  }
+  if (p === '/api/atualizar/enviar' && req.method === 'POST') {
+    const b = await corpo(req);
+    const r = await enviar({ tipo: b.tipo, novidades: b.novidades });
+    return json(res, r.ok ? 200 : 500, r);
+  }
+  if (p === '/api/atualizar/ok' && req.method === 'POST') { try { fs.unlinkSync(DESFEITA); } catch {} return json(res, 200, { ok: true }); }
+  return json(res, 404, { erro: 'rota de atualização desconhecida' });
+}
+
+// uso na mão (Terminal), útil se a tela não abrir:  node atualizar.mjs [situacao|procurar|aplicar|voltar]
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+  const cmd = process.argv[2] || 'situacao';
+  const f = { situacao, procurar, aplicar, voltar, conferir: conferirCodigo }[cmd];
+  if (!f) console.log('use: node atualizar.mjs situacao | procurar | aplicar | voltar | conferir');
+  else console.log(JSON.stringify(await f(), null, 2));
+}

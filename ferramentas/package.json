@@ -1,0 +1,9 @@
+{
+  "name": "ferramentas-claudete",
+  "private": true,
+  "description": "Ferramentas para o Claude ver a Claudete (fotos da tela com navegador invisível WebKit)",
+  "type": "module",
+  "dependencies": {
+    "playwright": "^1.66.1"
+  }
+}

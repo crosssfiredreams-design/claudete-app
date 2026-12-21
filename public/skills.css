@@ -1,0 +1,79 @@
+/* atalhos da lateral */
+.atalhos { display: flex; flex-direction: column; gap: 2px; margin: 8px 0 4px; }
+.atalhos button { text-align: left; background: none; border: 0; border-radius: 8px; padding: 7px 10px; font-size: 14px; color: var(--texto); cursor: pointer; }
+.atalhos button:hover { background: var(--usuario); }
+
+/* painel de skills */
+.painel { position: fixed; inset: 0; z-index: 900; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; }
+.painel[hidden] { display: none; }
+.caixaPainel { background: var(--fundo); color: var(--texto); width: min(860px, 94vw); height: min(80vh, 760px); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.caixaPainel header { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--borda); }
+.caixaPainel h2 { margin: 0; font-size: 18px; white-space: nowrap; }
+.caixaPainel header input { flex: 1; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--borda); background: var(--cartao); color: var(--texto); font-size: 14px; }
+.avisoConta { font-size: 13px; color: var(--suave); background: var(--usuario); border-radius: 10px; padding: 10px 12px; margin: 10px 0 12px; line-height: 1.45; }
+.secoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 12px 18px 4px; }
+.secoes button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--borda); background: var(--cartao); color: var(--texto); cursor: pointer; transition: border-color .12s, background .12s; }
+.secoes button:hover { border-color: var(--suave); }
+.secoes button.ativa { border-color: var(--laranja); background: color-mix(in srgb, var(--laranja) 9%, var(--cartao)); }
+.secoes .ic { font-size: 22px; }
+.secoes b { display: block; font-size: 14px; }
+.secoes small { display: block; font-size: 12px; color: var(--suave); margin-top: 2px; }
+.secoes em { margin-left: auto; font-style: normal; font-size: 13px; font-weight: 600; background: var(--usuario); border-radius: 20px; padding: 2px 9px; color: var(--suave); }
+.secoes button.ativa em { background: var(--laranja); color: #fff; }
+.skill .botoes .mover { color: var(--suave); }
+.fecharPainel { border: 0; background: none; font-size: 18px; color: var(--suave); cursor: pointer; }
+.listaSkills { overflow-y: auto; padding: 8px 18px 18px; flex: 1; }
+.listaSkills[hidden], .verSkill[hidden] { display: none; }
+.grupoSkill { font-size: 12px; font-weight: 600; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; margin: 16px 0 6px; }
+.skill { background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; }
+.skill .topo { display: flex; align-items: center; gap: 8px; }
+.skill .tag { font-size: 11px; background: var(--usuario); border-radius: 6px; padding: 2px 6px; color: var(--suave); }
+.skill .info { margin-left: auto; font-size: 12px; color: var(--suave); white-space: nowrap; }
+.skill .desc { margin: 6px 0 10px; font-size: 13px; color: var(--suave); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+.skill .desc.aberta { -webkit-line-clamp: unset; display: block; }
+.skill .botoes { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.skill .botoes button, .skill .botoes a { font-size: 13px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); cursor: pointer; text-decoration: none; }
+.skill .tag.dup { background: #f5d9a8; color: #7a4a00; cursor: help; }
+.skill .botoes .apagar { padding: 5px 8px; }
+.skill .botoes .apagar:hover { background: #fbe3e3; border-color: #e0a0a0; }
+.skill .botoes .usar { background: var(--laranja); color: #fff; border-color: var(--laranja); }
+.skill .pasta { margin-left: auto; font-size: 11px; color: var(--suave); max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; }
+.nada { color: var(--suave); text-align: center; margin-top: 40px; line-height: 1.6; }
+.verSkill { display: flex; flex-direction: column; overflow: hidden; flex: 1; }
+.verSkill .barra { display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-bottom: 1px solid var(--borda); }
+.verSkill .voltar { border: 1px solid var(--borda); background: var(--cartao); color: var(--texto); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+.verSkill pre { flex: 1; overflow: auto; margin: 0; padding: 16px 18px; font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; background: var(--codigo); }
+
+/* painel de conectores (reaproveita o visual das skills) */
+.con .icCon { font-size: 20px; }
+.con.ligado { border-color: color-mix(in srgb, #3a9a5b 45%, var(--borda)); }
+.tag.preco.gratis { background: #d8f0de; color: #1f6b37; }
+.tag.preco.creditos { background: #f5e6c8; color: #7a5200; }
+.tag.preco.pago { background: #f6d6d6; color: #8a2222; }
+.tag.preco.talvez { background: var(--usuario); }
+.chavesCon { display: flex; flex-direction: column; gap: 8px; margin: 0 0 10px; padding: 10px; border-radius: 10px; background: var(--usuario); }
+.chavesCon[hidden] { display: none; }
+.chavesCon label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--suave); }
+.chavesCon input { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--borda); background: var(--cartao); color: var(--texto); }
+.chavesCon button { align-self: flex-start; font-size: 13px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--laranja); background: var(--laranja); color: #fff; cursor: pointer; }
+#testarCon { white-space: nowrap; }
+
+/* 📊 uso e 🔑 chaves */
+.usoHora { font-size: 12px; color: var(--suave); margin-left: auto; white-space: nowrap; }
+.barraUso { height: 10px; background: var(--usuario); border-radius: 6px; overflow: hidden; margin: 8px 0 4px; }
+.barraUso i { display: block; height: 100%; border-radius: 6px; transition: width .6s; }
+.usoPct { font-size: 18px !important; font-weight: 700; }
+.usoLinha .desc { margin-bottom: 0; }
+.usoMini { font-size: 11px; font-weight: 600; margin-left: 4px; }
+.skill .resultado { -webkit-line-clamp: unset; display: block; font-weight: 600; }
+
+/* 🔐 Login */
+.acoesLogin { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.acoesLogin input { flex: 1; min-width: 240px; padding: 6px 10px; border: 1px solid var(--borda); border-radius: 8px; background: var(--cartao); color: inherit; }
+.resLogin { font-size: 12px; opacity: .85; }
+.cmdLogin { background: rgba(0,0,0,.08); padding: 1px 6px; border-radius: 5px; cursor: pointer; font-size: 12px; }
+.cmdLogin.copiado { background: var(--laranja); color: #fff; }
+
+/* 🔄 painel de atualizações */
+.atuVersao{margin:6px 0 8px}.atuVersao ul{margin:4px 0 0 18px;padding:0}.atuVersao li{margin:2px 0}.atuVersao small{opacity:.6}
+#atuCorpo select{margin-left:6px}
