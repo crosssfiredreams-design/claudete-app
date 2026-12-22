@@ -8,11 +8,12 @@
 //   node estudio/ferramentas/ver-app.mjs --video 4000             → grava 4 s de vídeo (animações)
 // Opções podem se repetir na ordem em que devem acontecer (--clicar A --esperar 300 --clicar B).
 // As fotos saem em estudio/ferramentas/fotos/<nome>.png (padrão: app.png) e o caminho é impresso no fim.
+import { fileURLToPath } from 'node:url';
 import { webkit } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const pasta = path.join(path.dirname(new URL(import.meta.url).pathname), 'fotos');
+const pasta = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fotos');
 fs.mkdirSync(pasta, { recursive: true });
 
 const args = process.argv.slice(2);

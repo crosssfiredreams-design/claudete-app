@@ -1,6 +1,6 @@
 # junta os quadros do Blender + flashes + áudio, e faz o lado a lado com o original
 import subprocess, os
-AQUI = '/Users/apple/Documents/meu-ambiente/blender-teste'
+AQUI = os.path.abspath(os.environ.get('BLENDER_TESTE', 'blender-teste'))
 Q = AQUI + '/blender/final'
 WAV = AQUI + '/original/motoboy3d/audio/mix.wav'
 import os

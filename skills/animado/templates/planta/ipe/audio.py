@@ -1,3 +1,5 @@
+import os
+AQUI = os.path.dirname(os.path.abspath(__file__))
 import numpy as np
 from scipy.signal import butter, sosfilt
 from scipy.io import wavfile
@@ -79,7 +81,7 @@ music = clp(music, 9000) * (1 - .25 * win_k) + clp(music, 1800) * .25 * win_k
 # ---------- efeitos ----------
 sfx = np.zeros(N)
 last = -1
-for ct in np.load('/home/claude/px4/out2/char_t.npy'):
+for ct in np.load(AQUI + '/out2/char_t.npy'):
     if ct - last < .035: continue
     last = ct; n = int(.03 * SR); tt = np.arange(n) / SR
     c = bp(rng.standard_normal(n), 1800, 6500) * np.exp(-tt * 260) + np.sin(2 * np.pi * rng.uniform(900, 1400) * tt) * np.exp(-tt * 400) * .3
@@ -100,7 +102,7 @@ def noise_bed(t0, dur, a, b, g, wob=.4):
 shimmer(.5, 5.0, 300, 900, .05)
 n = int(2.3 * SR); tt = np.arange(n) / SR
 add(sfx, 5.0, lp(rng.standard_normal(n), 160, 4) * np.sin(np.pi * tt / 2.3) * 1.4, .25)
-fl = np.sort(np.load('/home/claude/px4/out2/fl_in.npy'))
+fl = np.sort(np.load(AQUI + '/out2/fl_in.npy'))
 for ft in fl[::max(1, len(fl) // 46)]:
     add(sfx, ft, pluck(midi(PENT[rng.integers(2, 7)] + 12), .9, .4), .035)
 for k in range(40):                                  # grilos no verão
@@ -111,7 +113,7 @@ for k in range(60):
     tt0 = 14.0 + rng.uniform(0, 5); n = int(.05 * SR); tt = np.arange(n) / SR
     add(sfx, tt0, np.sin(2 * np.pi * 4500 * tt) * (np.sin(2 * np.pi * 55 * tt) > 0) * np.exp(-tt * 40), .01)
 noise_bed(19.5, 6.5, 300, 2000, .10)                 # vento de outono
-fo = np.sort(np.load('/home/claude/px4/out2/fl_out.npy'))
+fo = np.sort(np.load(AQUI + '/out2/fl_out.npy'))
 for ft in fo[::max(1, len(fo) // 60)]:               # folhas secas estalando
     n = int(.04 * SR); tt = np.arange(n) / SR
     add(sfx, ft, bp(rng.standard_normal(n), 2000, 8000) * np.exp(-tt * 120), .03)
@@ -131,5 +133,5 @@ mix = clp(mix, 14000)
 mix /= np.max(np.abs(mix)) / .9
 st = np.stack([mix, mix], 1); d = int(.011 * SR)
 st[:, 1] = np.roll(mix, d) * .18 + mix * .82          # estéreo com volta (sem emenda)
-wavfile.write('/home/claude/px4/out2/audio.wav', SR, (st * 32767).astype(np.int16))
+wavfile.write(AQUI + '/out2/audio.wav', SR, (st * 32767).astype(np.int16))
 print('ok')

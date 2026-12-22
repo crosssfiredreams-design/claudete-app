@@ -356,10 +356,10 @@ Hoje o Claude Code roda no próprio Mac do usuário (app Claudete), não na nuve
 - **Bibliotecas instaladas:** numpy, opencv-python-headless, pillow, scipy, cairocffi e moderngl (`pip3 install --user`).
   Fontes instaladas com `brew install --cask`: DejaVu, Inter, Noto Sans/Mono, Silkscreen e Press Start 2P (Anton e
   Oswald vêm em `templates/projeto/public/fonts`).
-- **cairo no Mac:** o cairocffi não acha sozinho o `libcairo` do Homebrew. Sempre `import cairo_mac` (em
-  `templates/v20/cairo_mac.py`) antes de `import cairocffi`.
-- **moderngl no Mac:** não existe o backend `egl`. Ao usar `templates/planta/rosa/` ou `wordgl.py`, troque
-  `create_standalone_context(backend='egl')` por `create_standalone_context()` (ainda não testado com as palavras 3D).
+- **Diferenças entre computadores:** tudo fica em `templates/computador.py` (fontes equivalentes, cairo, placa de vídeo,
+  Chrome e Blender em Mac, Windows e Linux). Ao copiar um molde para a pasta do vídeo, **copie o `computador.py` junto** e
+  importe-o antes de `import cairocffi`. Script novo não leva caminho fixo de um sistema só: use esse arquivo.
+- **moderngl:** use `computador.contexto_gl()` (o backend `egl` só existe no Linux).
 - **Pillow sem Raqm:** o aviso "Raqm is not available" é normal; o `fnt()` cai no layout básico. Rode com
   `python3 -W ignore` para não poluir o log. Escritas complexas (árabe, hindi) podem sair erradas sem Raqm: conferir.
 - **Permissões:** a sessão não mostra janela de aprovação; aprovar pelo chat não libera nada. O que vale é a lista
@@ -370,6 +370,16 @@ Hoje o Claude Code roda no próprio Mac do usuário (app Claudete), não na nuve
   linha (colar JSON sozinho no Terminal dá `parse error`).
 - **Entrega local:** o vídeo e a descrição vão para `~/Downloads/<N> - <Nome>/` copiados pelo Python
   (`shutil.copy`); `SendUserFile` não existe aqui, então diga o caminho ao usuário.
+
+## Rodando direto no Windows (Claude Code local, app Claudete)
+Mesmo fluxo local do Mac, com estas trocas (a parte do Windows ainda não foi testada num PC real: confira cada etapa):
+- **Programas:** `winget install Python.Python.3.13`, `Gyan.FFmpeg`, `OpenJS.NodeJS.LTS` e `Google.Chrome`; para o motor
+  Blender, `BlenderFoundation.Blender`. Depois de instalar, feche e abra a Claudete.
+- **Python:** o comando é `python` (não `python3`). Bibliotecas: `python -m pip install numpy opencv-python-headless pillow
+  scipy moderngl pycairo` (o `pycairo` entra no lugar do `cairocffi` sozinho, pelo `templates/computador.py`).
+- **Render 3D:** `npx remotion render ... --gl=angle` direto na pasta do projeto; o `.bat` só é preciso fora da Claudete.
+- **Pastas:** uma pasta por vídeo dentro da pasta de trabalho; entrega em `Downloads\<N> - <Nome>\` da pessoa.
+- **Fontes:** sem Inter/DejaVu/Noto instaladas, entram as do Windows (Segoe UI, Consolas, Georgia, Nirmala).
 
 ## Sistema do usuário (Mac ou Windows)
 Antes de exportar, veja o sistema com `get_device_info` (`platform`: `darwin` = Mac, `win32` = Windows). Tudo abaixo
@@ -1544,7 +1554,7 @@ Logo depois de o usuário escolher "Vídeos automotivos", pergunte (AskUserQuest
 ## Motor Blender (alternativa ao three.js no estilo 3D)
 Testado em 19/12/2026 refazendo o #2 "Não mexe com motoboy" inteiro no Blender (comparação lado a lado em
 `~/Downloads/02 - Nao Mexe Com Motoboy (teste Blender)/`). Veredito do usuário: ganhou bastante em profundidade e luz.
-- **Programa:** Blender 5.3.1 (grátis, `brew install --cask blender`, em /Applications/Blender.app). Roda offline.
+- **Programa:** Blender 5.3.1 (grátis; Mac: `brew install --cask blender`; Windows: `winget install BlenderFoundation.Blender`). Roda offline.
 - **Kit:** `templates/blender/` — `motoboy_blender.py` (a cena completa do #2 portada do scene.ts/chars.ts: mesmo mundo,
   bonecos, câmeras e tempos), `rodar.py` (roda o Blender em segundo plano e grava `log.txt`), `folha.py` (folhas original x
   Blender dos quadros de teste), `montar.py`/`lado.py` (quadros + flashes + áudio → mp4, e o lado a lado).

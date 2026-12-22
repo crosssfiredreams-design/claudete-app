@@ -3,13 +3,14 @@
 // o Google NÃO cobra — quando a cota grátis acaba ele responde 429 e a Claudete cai pro modelo local.
 // Trava extra: no máximo LIMITE_DIA chamadas por dia (se um dia alguém ligar o faturamento, não sai gastando).
 // Desligar: CLAUDETE_GEMINI=0 no ambiente.
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
 export const MODELOS_GEMINI = (process.env.CLAUDETE_GEMINI_MODELOS || 'gemini-flash-latest,gemini-flash-lite-latest,gemini-3.5-flash-lite').split(',').map((s) => s.trim()).filter(Boolean);
 const LIMITE_DIA = Number(process.env.CLAUDETE_GEMINI_LIMITE || 200);
-const ARQ_USO = path.join(path.dirname(new URL(import.meta.url).pathname), 'data', 'gemini-uso.json');
+const ARQ_USO = path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'gemini-uso.json');
 
 let pausadoAte = 0; // depois de "cota esgotada", descansa um pouco antes de tentar de novo
 const chave = () => process.env.GEMINI_API_KEY || '';

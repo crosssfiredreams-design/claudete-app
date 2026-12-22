@@ -1,9 +1,12 @@
 # Pixel Art /Python #4 v2 - "Ipê das 4 estações" (loop infinito, 36 s, câmera girando 360°)
 import sys, os, math, subprocess
+import os, sys
+AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [AQUI, os.path.join(AQUI, *['..'] * 1), os.path.join(AQUI, *['..'] * 2)]
+import computador
 import numpy as np, cv2, cairocffi as cairo
 from PIL import Image, ImageDraw, ImageFont
 
-OUT = '/home/claude/px4/out2/'; os.makedirs(OUT, exist_ok=True)
+OUT = AQUI + '/out2/'; os.makedirs(OUT, exist_ok=True)
 W, H, FPS, DUR = 1080, 1920, 30, 36.0
 COLS, ROWS, CELL = 270, 250, 4
 SW, SH = COLS * 2, ROWS * 2
@@ -379,10 +382,10 @@ def tokenize(line):
 MONO = '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf'
 INTER_B = '/usr/share/fonts/opentype/inter/Inter-Bold.otf'
 INTER_M = '/usr/share/fonts/opentype/inter/Inter-Medium.otf'
-f_code = ImageFont.truetype(MONO, 26); f_small = ImageFont.truetype(INTER_M, 21)
-f_tab = ImageFont.truetype(INTER_M, 22); f_cap = ImageFont.truetype(INTER_B, 46)
-f_ph = ImageFont.truetype(INTER_M, 20); f_mono_s = ImageFont.truetype(MONO, 20)
-f_big = ImageFont.truetype(INTER_B, 66); f_info = ImageFont.truetype(MONO, 19)
+f_code = computador.abrir_fonte(MONO, 26); f_small = computador.abrir_fonte(INTER_M, 21)
+f_tab = computador.abrir_fonte(INTER_M, 22); f_cap = computador.abrir_fonte(INTER_B, 46)
+f_ph = computador.abrir_fonte(INTER_M, 20); f_mono_s = computador.abrir_fonte(MONO, 20)
+f_big = computador.abrir_fonte(INTER_B, 66); f_info = computador.abrir_fonte(MONO, 19)
 CH_W = f_code.getlength('M')
 ED_Y = 1290; CODE_Y0 = ED_Y + 108; LH = 36; CODE_ROWS = 12; GUT = 88
 

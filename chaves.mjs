@@ -1,12 +1,12 @@
-// Chaves de API (ElevenLabs, Magnific, OpenAI…): guardadas FORA da Claudete, só neste usuário do Mac,
-// em ~/Library/Application Support/Claudete/chaves.json (permissão só do dono). Nunca vão junto com o app.
+// Chaves de API (ElevenLabs, Magnific, OpenAI…): guardadas FORA da Claudete, só neste usuário do computador,
+// na pasta de configuração do sistema (CONFIG_DIR do sistema.mjs), em chaves.json (permissão só do dono). Nunca vão junto com o app.
 // O servidor coloca as chaves no ambiente (process.env): a Claudete, as skills e os scripts já enxergam na hora.
 // O navegador só recebe a chave mascarada (••••1234), nunca a chave inteira.
 import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
+import { CONFIG_DIR, WIN } from './sistema.mjs';
 
-const PASTA = path.join(os.homedir(), 'Library/Application Support/Claudete');
+const PASTA = CONFIG_DIR;
 const ARQ = path.join(PASTA, 'chaves.json');
 const ORIGINAL = { ...process.env }; // o que veio do ~/.zshrc quando o servidor ligou
 
@@ -50,6 +50,12 @@ const nomeOk = (n) => /^[A-Z][A-Z0-9_]{2,60}$/.test(n);
 // chamado quando o servidor liga: as chaves salvas aqui valem mais que as do ~/.zshrc
 export function aplicarChaves() { for (const [k, v] of Object.entries(lerArq())) if (nomeOk(k) && v) process.env[k] = v; }
 
+// chaves que chegaram trancadas no instalador pessoal: entram sem apagar as que já existem aqui
+export function juntarChaves(novas) {
+  const boas = Object.fromEntries(Object.entries(novas).filter(([k, v]) => nomeOk(k) && v));
+  salvarArq({ ...boas, ...lerArq() }); aplicarChaves();
+}
+
 function listar() {
   const arq = lerArq();
   const item = (env, extra = {}) => {
@@ -83,7 +89,7 @@ export async function rotaChaves(req, res, url, json, corpo) {
   }
   if (p === '/api/chaves/remover' && req.method === 'POST') {
     const b = await corpo(req), arq = lerArq();
-    if (!(b.env in arq)) return json(res, 400, { erro: ORIGINAL[b.env] ? 'Esta chave vem do arquivo ~/.zshrc do Mac; ela não é guardada pela Claudete. Para tirar, apague a linha dela nesse arquivo.' : 'chave não encontrada' });
+    if (!(b.env in arq)) return json(res, 400, { erro: ORIGINAL[b.env] ? (WIN ? 'Esta chave vem das variáveis de ambiente do Windows; ela não é guardada pela Claudete. Para tirar, procure "variáveis de ambiente" no menu Iniciar e apague ela lá.' : 'Esta chave vem do arquivo ~/.zshrc do Mac; ela não é guardada pela Claudete. Para tirar, apague a linha dela nesse arquivo.') : 'chave não encontrada' });
     delete arq[b.env]; salvarArq(arq);
     if (ORIGINAL[b.env]) process.env[b.env] = ORIGINAL[b.env]; else delete process.env[b.env];
     return json(res, 200, { ok: true });

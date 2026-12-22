@@ -6,7 +6,7 @@
       <button id="testarCon" class="chip" title="Verifica quais conectores estão funcionando">🩺 Testar</button><button class="fecharPainel" title="Fechar (Esc)">✕</button></header>
     <div class="secoes">
       <button data-secao="conta"><span class="ic">☁️</span><span><b>Minhas contas</b><small>Google, Canva, Notion… entra com login</small></span><em></em></button>
-      <button data-secao="gratis"><span class="ic">💻</span><span><b>Grátis no Mac</b><small>instala com um clique, sem custo</small></span><em></em></button>
+      <button data-secao="gratis"><span class="ic">💻</span><span><b>Grátis no computador</b><small>instala com um clique, sem custo</small></span><em></em></button>
       <button data-secao="pago"><span class="ic">💰</span><span><b>Pagos / créditos</b><small>separados para você decidir</small></span><em></em></button>
     </div>
     <div id="listaCon" class="listaSkills">Carregando…</div>
@@ -17,7 +17,7 @@
   let secao = localStorage.getItem('claudete-con-aba') || 'gratis';
   const secaoDe = (c) => (c.preco === 'creditos' || c.preco === 'pago' ? 'pago' : c.tipo === 'conta' ? 'conta' : 'gratis');
   const PRECO = { gratis: ['grátis', 'gratis'], creditos: ['usa créditos', 'creditos'], pago: ['pago', 'pago'], '?': ['ver preço', 'talvez'] };
-  const TIPO = { conta: 'login no site', local: 'roda no Mac', chave: 'pede chave', remoto: 'na internet' };
+  const TIPO = { conta: 'login no site', local: 'roda no computador', chave: 'pede chave', remoto: 'na internet' };
 
   function trocarAba(n, limpar = true) {
     secao = n; localStorage.setItem('claudete-con-aba', n); if (limpar) { busca = []; $('#buscaCon').value = ''; }
@@ -83,7 +83,7 @@
     for (const b of painel.querySelectorAll('.secoes button')) b.querySelector('em').textContent = lista.filter((c) => secaoDe(c) === b.dataset.secao).length;
     const casa = (c) => !q || (c.nome + ' ' + c.desc + ' ' + c.cat + ' ' + (c.conta || '')).toLowerCase().includes(q);
     const daqui = q ? lista.filter(casa) : lista.filter((c) => secaoDe(c) === secao);
-    if (!q && secao === 'conta') box.append(el('p', 'avisoConta', 'Estes se conectam pelo site do Claude (você faz login uma vez na conta do Google, Canva…) e passam a funcionar aqui sozinhos. Nada é instalado no Mac.'));
+    if (!q && secao === 'conta') box.append(el('p', 'avisoConta', 'Estes se conectam pelo site do Claude (você faz login uma vez na conta do Google, Canva…) e passam a funcionar aqui sozinhos. Nada é instalado no computador.'));
     if (!q && secao === 'pago') box.append(el('p', 'avisoConta', 'Funcionam, mas gastam créditos ou precisam de plano pago. Ficam separados para você usar só quando valer a pena.'));
     // instalados primeiro, mantendo a ordem de importância do catálogo
     const ordenados = [...daqui.filter((c) => c.instalado), ...daqui.filter((c) => !c.instalado)];

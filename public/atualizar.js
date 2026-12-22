@@ -59,6 +59,14 @@
       <textarea id="atuNovidades" rows="4" placeholder="O que mudou? (uma novidade por linha — é o que aparece no app instalado)" style="width:100%;box-sizing:border-box"></textarea>
       <div class="acoesLogin"><button class="chip on" id="atuEnviar">📤 Enviar atualização</button><span class="resLogin" id="atuRes"></span></div>`;
     box.append(c);
+    // ✍️ o Claude já deixa o tamanho e as novidades prontos (atualizar.mjs anotar); dá pra mudar antes de enviar
+    const linhas = j.rascunho?.novidades || [];
+    if (linhas.length) {
+      const t = c.querySelector('#atuNovidades');
+      c.querySelector('#atuTipo').value = j.rascunho.tipo;
+      t.value = linhas.join('\n'); t.rows = Math.min(12, Math.max(4, linhas.length + 2));
+      t.before(el('p', 'avisoConta', '✍️ Já deixei preenchido com o que mudou. Confira, mude se quiser e clique em Enviar.'));
+    }
     const b = c.querySelector('#atuEnviar'), res = c.querySelector('#atuRes');
     b.onclick = async () => {
       b.disabled = true; res.textContent = '⏳ Conferindo e enviando…';

@@ -2,13 +2,14 @@
 // Lê as métricas dos Shorts no YouTube Studio (pelo Opera da Claudete, só leitura — não muda nada no canal).
 // Uso: node analise.mjs lista            → todos os Shorts com views/curtidas/comentários → analise/shorts.json
 //      node analise.mjs detalhe <id...>  → página de análise de cada vídeo (texto + print) → analise/<id>.txt/.png
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
 import { conectarOpera } from './navegador.mjs';
 
 const PORTA = 9333;
-const PASTA = path.join(path.dirname(new URL(import.meta.url).pathname), 'analise');
+const PASTA = path.join(path.dirname(fileURLToPath(import.meta.url)), 'analise');
 fs.mkdirSync(PASTA, { recursive: true });
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 

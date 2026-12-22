@@ -1,7 +1,7 @@
 # junta original (esq) x blender (dir) dos quadros de teste em folhas de 4 pares
 import subprocess, os, sys
 B = sys.argv[1]
-O = '/Users/apple/Documents/meu-ambiente/blender-teste/orig_q'
+O = os.path.join(os.path.abspath(os.environ.get('BLENDER_TESTE', 'blender-teste')), 'orig_q')
 fs = sorted(f for f in os.listdir(B) if f.endswith('.png') and os.path.exists(os.path.join(O, f)))
 for k in range(0, len(fs), 4):
     grp = fs[k:k + 4]

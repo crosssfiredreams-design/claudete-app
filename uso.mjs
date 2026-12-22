@@ -1,9 +1,10 @@
 // Uso da assinatura Claude (os mesmos números do /usage do Claude Code e de claude.ai → Settings → Usage)
 // + um resumo do que a Claudete gastou (valor equivalente em API, só para referência — a assinatura não cobra por mensagem).
-// O token de login é lido do Keychain do Mac só no servidor e NUNCA vai para o navegador.
+// O token de login é lido do cofre do sistema só no servidor e NUNCA vai para o navegador.
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFile } from 'node:child_process';
+import { credencialClaude, WIN } from './sistema.mjs';
+import { lerTokenReserva } from './login.mjs';
 
 const ROTULOS = {
   five_hour: ['Sessão atual (janela de 5 horas)', 'sessao'],
@@ -16,13 +17,12 @@ const ROTULOS = {
 const PLANOS = { max: 'Max', pro: 'Pro', team: 'Team', enterprise: 'Enterprise', free: 'Grátis' };
 
 let cache = { quando: 0, dados: null };
-const credencial = () => new Promise((ok) => execFile('security', ['find-generic-password', '-s', 'Claude Code-credentials', '-w'], { timeout: 10000 },
-  (e, out) => { try { ok(e ? null : JSON.parse(out).claudeAiOauth); } catch { ok(null); } }));
 
 async function usoOficial() {
   if (Date.now() - cache.quando < 25000 && cache.dados) return cache.dados; // no máximo 1 consulta a cada 25 s
-  const c = await credencial();
-  if (!c?.accessToken) return { erro: 'Não achei o login do Claude Code no Keychain. Abra uma conversa na Claudete (ou rode "claude" no Terminal e faça /login).' };
+  const c = await credencialClaude();
+  if (!c?.accessToken && lerTokenReserva()) return { erro: 'Este computador usa o token de 1 ano, que não mostra a porcentagem. Para ver o uso da assinatura, abra claude.ai → Settings → Usage.' };
+  if (!c?.accessToken) return { erro: `Não achei o login do Claude Code neste ${WIN ? 'computador' : 'Mac'}. Abra 🔐 Login na barra da esquerda e entre na sua conta.` };
   const plano = `${PLANOS[c.subscriptionType] || c.subscriptionType || '?'}${/20x/.test(c.rateLimitTier || '') ? ' 20x' : /5x/.test(c.rateLimitTier || '') ? ' 5x' : ''}`;
   const r = await fetch('https://api.anthropic.com/api/oauth/usage', { headers: { Authorization: 'Bearer ' + c.accessToken, 'anthropic-beta': 'oauth-2025-04-20' }, signal: AbortSignal.timeout(15000) });
   if (r.status === 401) return { plano, erro: 'O login venceu agora há pouco. Ele se renova sozinho na próxima mensagem que você mandar na Claudete.' };

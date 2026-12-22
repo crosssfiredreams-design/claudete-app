@@ -1,7 +1,8 @@
 // Sonda: Bing e DuckDuckGo num WebKit invisível com perfil próprio (guarda cookies como um Safari normal)
+import { fileURLToPath } from 'node:url';
 import { webkit } from 'playwright';
 import path from 'node:path';
-const perfil = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'data', 'navegador-pesquisa');
+const perfil = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'navegador-pesquisa');
 const qs = process.argv.slice(2).length ? process.argv.slice(2) : ['claude code erro 401 OAuth token has expired como resolver', 'ollama qwen3 out of memory mac', 'previsão do tempo são paulo amanhã'];
 const ctx = await webkit.launchPersistentContext(perfil, { headless: true, locale: 'pt-BR', viewport: { width: 1280, height: 900 } });
 const p = await ctx.newPage();

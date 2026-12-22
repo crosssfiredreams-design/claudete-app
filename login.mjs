@@ -1,8 +1,9 @@
-// 🔑 Login da Claudete: login normal (conta do Mac) + login reserva (token de 1 ano no Keychain).
-// Os tokens só ficam no servidor/Keychain e NUNCA vão para o navegador.
-import { execFile, execFileSync, spawn } from 'node:child_process';
+// 🔑 Login da Claudete: login normal (conta do computador) + login reserva (token de 1 ano no cofre: Keychain no Mac, DPAPI no Windows).
+// Os tokens só ficam no servidor/cofre e NUNCA vão para o navegador.
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { WIN, TEMP, COFRE, ambienteClaude, credencialClaude, lerToken, guardarToken, abrirTerminalClaude, executarClaude, encerrar, powershellVivo } from './sistema.mjs';
 
-const RESERVA = ['-a', 'claudete', '-s', 'claudete-windows-claude-token'];
 const USO = 'https://api.anthropic.com/api/oauth/usage'; // consulta grátis: serve pra testar se um login vale
 
 let ultimoErro = null; // { quando, texto } — último erro de login visto numa conversa
@@ -10,13 +11,16 @@ export const marcarErroLogin = (texto) => { ultimoErro = texto ? { quando: new D
 
 export function lerTokenReserva() {
   try {
-    const t = execFileSync('security', ['find-generic-password', ...RESERVA, '-w'], { encoding: 'utf8', timeout: 5000 }).trim();
+    const t = lerToken();
     return t.startsWith('sk-ant-oat') ? t : '';
   } catch { return ''; }
 }
 
-const credNormal = () => new Promise((ok) => execFile('security', ['find-generic-password', '-s', 'Claude Code-credentials', '-w'], { timeout: 10000 },
-  (e, out) => { try { ok(e ? null : JSON.parse(out).claudeAiOauth); } catch { ok(null); } }));
+// Computador que só tem o token de 1 ano (nunca fez o login normal): usa ele direto, sem tentar o normal antes.
+export async function tokenSemLogin() {
+  const t = lerTokenReserva();
+  return t && !(await credencialClaude())?.accessToken ? t : '';
+}
 
 // O token de 1 ano (setup-token) só tem permissão de CONVERSAR (não de ver o uso da conta),
 // então o teste dele é mandar uma mensagem mínima pelo próprio Claude Code (modelo haiku, gasto quase zero).
@@ -24,13 +28,10 @@ const ERRO_LOGIN = /401|403|unauthori|authenticat|\/login|not logged|oauth|revok
 let cacheReserva = { quando: 0, token: '', res: null };
 function testarReserva(token, { forcar = false } = {}) {
   if (!forcar && cacheReserva.token === token && Date.now() - cacheReserva.quando < 15 * 60e3) return Promise.resolve(cacheReserva.res);
-  const env = { ...process.env };
-  for (const k of Object.keys(env)) if (k === 'CLAUDECODE' || k.startsWith('CLAUDE_CODE_')) delete env[k];
-  delete env.ANTHROPIC_API_KEY; delete env.ANTHROPIC_AUTH_TOKEN;
-  env.CLAUDE_CODE_OAUTH_TOKEN = token;
+  const env = ambienteClaude(token);
   return new Promise((ok) => {
-    execFile(process.env.CLAUDE_BIN || 'claude', ['-p', '--model', 'haiku', '--output-format', 'json', 'Responda só: ok'],
-      { env, cwd: '/tmp', timeout: 90000, maxBuffer: 1e6 }, (e, out, errOut) => {
+    executarClaude(['-p', '--model', 'haiku', '--output-format', 'json', 'Responda só: ok'],
+      { env, cwd: TEMP, timeout: 90000, maxBuffer: 1e6 }, (e, out, errOut) => {
         let res;
         let j = null; try { j = JSON.parse(out); } catch {}
         if (j && !j.is_error) res = { ok: true };
@@ -55,9 +56,9 @@ async function testar(token) {
 }
 
 async function status() {
-  const c = await credNormal();
+  const c = await credencialClaude();
   let normal;
-  if (!c?.accessToken) normal = { ok: false, info: 'não há login feito neste Mac' };
+  if (!c?.accessToken) normal = { ok: false, info: 'não há login feito neste ' + (WIN ? 'computador' : 'Mac') };
   else {
     const t = await testar(c.accessToken);
     // o código do login normal vence a cada poucas horas e se renova sozinho; 401 aqui não quer dizer que caiu
@@ -66,16 +67,13 @@ async function status() {
   const tok = lerTokenReserva();
   const reserva = tok ? await testarReserva(tok) : { ok: false, info: 'nenhum token salvo' };
   if (reserva.ok) reserva.info = 'funcionando';
+  if (!c?.accessToken && reserva.ok !== false) normal = { ok: null, info: 'não precisa: usando o token de 1 ano' };
   return { normal, reserva, ultimoErro };
 }
 
-function abrirTerminal(comando) {
-  const script = `tell application "Terminal"\nactivate\ndo script ${JSON.stringify(comando)}\nend tell`;
-  return new Promise((ok, falha) => execFile('osascript', ['-e', script], { timeout: 15000 }, (e) => (e ? falha(e) : ok())));
-}
-const COMANDOS = {
-  normal: `clear; echo; echo "  👉 Quando o Claude abrir, digite  /login  e aperte Enter."; echo "  👉 Escolha a opção da ASSINATURA (Claude account with subscription)."; echo "  👉 Depois de 'Login successful', digite  /exit  e aperte Enter."; echo; env -u ANTHROPIC_API_KEY -u CLAUDE_CODE_OAUTH_TOKEN claude`,
-  token: `clear; echo; echo "  👉 O navegador vai abrir: entre na conta e clique em Authorize."; echo "  👉 Depois copie o código que começa com sk-ant-oat01- e cole na aba 🔐 Login da Claudete."; echo; env -u ANTHROPIC_API_KEY -u CLAUDE_CODE_OAUTH_TOKEN claude setup-token`,
+const TERMINAL = { // [avisos que aparecem no Terminal, argumentos do claude]
+  normal: [['Quando o Claude abrir, digite  /login  e aperte Enter.', 'Escolha a opção da ASSINATURA (Claude account with subscription).', "Depois de 'Login successful', digite  /exit  e aperte Enter."], []],
+  token: [['O navegador vai abrir: entre na conta e clique em Authorize.', 'Depois copie o código que começa com sk-ant-oat01-' + (WIN ? ' (selecione com o mouse e aperte Ctrl+C).' : ' e cole na aba 🔐 Login da Claudete.')], ['setup-token']],
 };
 
 // ---------- token reserva AUTOMÁTICO ----------
@@ -88,15 +86,20 @@ const semCores = (s) => s.replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, '').replace(/\x
 function estadoAuto() { return auto ? { fase: auto.fase, info: auto.info, link: auto.link || null, segundos: Math.round((Date.now() - auto.inicio) / 1000) } : { fase: 'parado' }; }
 function iniciarAuto() {
   if (auto && ['abrindo', 'esperando', 'testando'].includes(auto.fase)) return; // já tem um rodando
-  const env = { ...process.env };
-  for (const k of Object.keys(env)) if (k === 'CLAUDECODE' || k.startsWith('CLAUDE_CODE_')) delete env[k];
-  delete env.ANTHROPIC_API_KEY; delete env.ANTHROPIC_AUTH_TOKEN;
+  const env = ambienteClaude();
   env.COLUMNS = '500'; // linha larga: o código não quebra no meio
   const bin = process.env.CLAUDE_BIN || 'claude';
-  const pty = new URL('./ferramentas/pty-rodar.py', import.meta.url).pathname;
-  const proc = spawn('python3', ['-I', pty, bin, 'setup-token'], { env, cwd: '/tmp' });
+  // Windows não tem o "terminal de mentira" do Mac: abre a janela de verdade e espera a pessoa COPIAR o código.
+  // Só olha a área de transferência enquanto isto está rodando (5 min no máximo) e só reconhece esse código; depois limpa.
+  const proc = WIN
+    ? powershellVivo("Add-Type -AssemblyName System.Windows.Forms; while($true){ try { $t=[Windows.Forms.Clipboard]::GetText(); if($t -cmatch 'sk-ant-oat01-[A-Za-z0-9_-]{60,}'){ [Console]::WriteLine($Matches[0]); [Windows.Forms.Clipboard]::Clear(); break } } catch {}; Start-Sleep -Milliseconds 700 }")
+    : spawn('python3', ['-I', fileURLToPath(new URL('./ferramentas/pty-rodar.py', import.meta.url)), bin, 'setup-token'], { env, cwd: TEMP });
   const a = auto = { fase: 'abrindo', info: 'Abrindo o navegador…', inicio: Date.now(), proc, saida: '', enter: false };
-  const acabar = (fase, info) => { if (a.fase === 'ok' || a.fase === 'erro') return; a.fase = fase; a.info = info; a.saida = ''; try { proc.kill(); } catch {} clearTimeout(a.timer); };
+  const acabar = (fase, info) => { if (a.fase === 'ok' || a.fase === 'erro') return; a.fase = fase; a.info = info; a.saida = ''; try { encerrar(proc); } catch {} clearTimeout(a.timer); };
+  if (WIN) {
+    a.fase = 'esperando'; a.info = 'Clique em Authorize no navegador. Depois, na janela preta, selecione o código sk-ant-oat01-… com o mouse e aperte Ctrl+C: o resto eu faço.';
+    abrirTerminalClaude(...TERMINAL.token).catch((e) => acabar('erro', 'Não consegui abrir o Terminal: ' + e.message));
+  }
   a.timer = setTimeout(() => acabar('erro', 'Passaram 5 minutos sem autorizar. Clique de novo quando quiser tentar.'), 5 * 60e3);
   proc.stdout.on('data', async (d) => {
     a.saida = (a.saida + semCores(String(d))).slice(-20000);
@@ -107,31 +110,31 @@ function iniciarAuto() {
     const token = a.saida.match(/sk-ant-oat01-[A-Za-z0-9_-]{60,}(?=\s)/)?.[0]; // só pega quando a linha do código terminou
     if (!token || a.fase === 'testando') return;
     a.fase = 'testando'; a.info = 'Código recebido! Testando se funciona…'; a.saida = '';
-    try { proc.kill(); } catch {}
+    try { encerrar(proc); } catch {}
     const t = await testarReserva(token, { forcar: true });
     if (t.ok === false) return acabar('erro', 'O token novo não funcionou. O antigo continua salvo, nada foi mexido.');
-    try { execFileSync('security', ['add-generic-password', '-U', ...RESERVA, '-w', token], { timeout: 10000 }); }
-    catch (e) { return acabar('erro', 'Não consegui salvar no Keychain: ' + e.message); }
+    try { guardarToken(token); }
+    catch (e) { return acabar('erro', `Não consegui salvar no ${COFRE}: ` + String(e.message).replaceAll(token, '…')); }
     acabar('ok', t.ok ? '✅ Token novo gerado, testado e salvo sozinho!' : '✅ Token novo salvo (não deu pra testar agora, sem internet).');
   });
   let errTxt = '';
   proc.stderr.on('data', (d) => (errTxt = (errTxt + semCores(String(d))).slice(-500)));
   proc.on('close', (code) => { if (a.fase === 'abrindo' || a.fase === 'esperando') acabar('erro', `O gerador fechou antes de terminar (código ${code}${errTxt.trim() ? ': ' + errTxt.trim().slice(0, 200) : ''}). Use o jeito manual.`); });
-  proc.on('error', (e) => acabar('erro', 'Não consegui rodar o gerador: ' + e.message));
+  proc.on('error', (e) => acabar('erro', 'Não consegui gerar sozinho neste computador. Use o botão "Gerar token novo (manual)".'));
 }
 
 export async function rotaLogin(req, res, url, json, corpo) {
   if (url.pathname === '/api/login/auto') {
     if (req.method === 'POST') { iniciarAuto(); return json(res, 200, estadoAuto()); }
-    if (req.method === 'DELETE') { if (auto?.proc) try { auto.proc.kill(); } catch {} auto = null; return json(res, 200, { fase: 'parado' }); }
+    if (req.method === 'DELETE') { if (auto?.proc) try { encerrar(auto.proc); } catch {} auto = null; return json(res, 200, { fase: 'parado' }); }
     return json(res, 200, estadoAuto());
   }
   const p = url.pathname;
   if (p === '/api/login' && req.method === 'GET') return json(res, 200, await status());
   if (p === '/api/login/abrir' && req.method === 'POST') {
     const { qual } = await corpo(req);
-    if (!COMANDOS[qual]) return json(res, 400, { erro: 'opção inválida' });
-    try { await abrirTerminal(COMANDOS[qual]); return json(res, 200, { ok: true }); }
+    if (!TERMINAL[qual]) return json(res, 400, { erro: 'opção inválida' });
+    try { await abrirTerminalClaude(...TERMINAL[qual]); return json(res, 200, { ok: true }); }
     catch (e) { return json(res, 500, { erro: 'Não consegui abrir o Terminal: ' + e.message }); }
   }
   if (p === '/api/login/reserva' && req.method === 'POST') {
@@ -139,8 +142,8 @@ export async function rotaLogin(req, res, url, json, corpo) {
     if (!/^sk-ant-oat01-[\w-]{20,}$/.test(token)) return json(res, 400, { erro: 'Isso não parece o token. Ele começa com sk-ant-oat01- e é bem comprido. Copie de novo do Terminal.' });
     const t = await testarReserva(token, { forcar: true });
     if (t.ok === false) return json(res, 400, { erro: 'Esse token não funciona (vencido ou cancelado). Gere outro com o botão "Gerar token novo".' });
-    try { execFileSync('security', ['add-generic-password', '-U', ...RESERVA, '-w', token], { timeout: 10000 }); }
-    catch (e) { return json(res, 500, { erro: 'Não consegui salvar no Keychain: ' + e.message }); }
+    try { guardarToken(token); }
+    catch (e) { return json(res, 500, { erro: `Não consegui salvar no ${COFRE}: ` + String(e.message).replaceAll(token, '…') }); }
     return json(res, 200, { ok: true, testado: t.ok === true });
   }
   return json(res, 404, { erro: 'rota de login desconhecida' });

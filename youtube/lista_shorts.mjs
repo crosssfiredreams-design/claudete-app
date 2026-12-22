@@ -1,4 +1,5 @@
 // Lista os Shorts mais recentes do canal (título + status/visibilidade) e tira print. node lista_shorts.mjs
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { conectarOpera } from './navegador.mjs';
 const b = await conectarOpera();
@@ -11,5 +12,5 @@ const linhas = await p.locator('ytcp-video-row').evaluateAll((rs) => rs.slice(0,
   return `${t('#video-title')} | ${t('.tablecell-visibility')} | ${t('.tablecell-date')}`;
 }));
 console.log(linhas.join('\n'));
-await p.screenshot({ path: '/Users/apple/Documents/meu-ambiente/estudio/youtube/lista.png' });
+await p.screenshot({ path: fileURLToPath(new URL('./lista.png', import.meta.url)) });
 await b.close();

@@ -4,7 +4,6 @@ data/navegador-pesquisa/
 data/conversas/
 data/*.log
 data/*.json
-ferramentas/ler-texto
 .DS_Store
 *.log
 # dados do SEU canal e prints de trabalho: ficam só no Mac/SSD, nunca vão pro GitHub

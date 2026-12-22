@@ -25,16 +25,38 @@ AMBIENTE = Path(os.environ.get('AMBIENTE') or next(
     (p for p in AQUI.parents if (p / '.claude').is_dir() and p.name != '.claude'), AQUI.parent))
 MODELOS = AMBIENTE / 'ferramentas' / 'modelos'
 MODELO_URL = 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin'
-FF = shutil.which('ffmpeg') or '/opt/homebrew/bin/ffmpeg'
-FP = shutil.which('ffprobe') or '/opt/homebrew/bin/ffprobe'
-WH = shutil.which('whisper-cli') or '/opt/homebrew/bin/whisper-cli'
-YT = shutil.which('yt-dlp') or '/opt/homebrew/bin/yt-dlp'
+WIN = sys.platform == 'win32'
+WHISPER_WIN = AMBIENTE / 'ferramentas' / 'whisper'  # no Windows o --instalar baixa o whisper aqui
+WHISPER_URL = 'https://github.com/ggml-org/whisper.cpp/releases/download/v1.9.2/whisper-bin-x64.zip'
+
+
+def programa(nome):
+    achado = shutil.which(nome)
+    if achado: return achado
+    if WIN:
+        achado = next(WHISPER_WIN.rglob(nome + '.exe'), None) or next(  # instalado agora há pouco pelo winget
+            (Path(os.environ.get('LOCALAPPDATA', '')) / 'Microsoft' / 'WinGet').rglob(nome + '.exe'), None)
+        return str(achado) if achado else nome
+    return '/opt/homebrew/bin/' + nome
+
+
+FF = programa('ffmpeg')
+FP = programa('ffprobe')
+WH = programa('whisper-cli')
+YT = programa('yt-dlp')
 AUD = {'.mp3', '.wav', '.m4a', '.aac', '.ogg', '.opus', '.flac'}
 IMG = {'.png', '.jpg', '.jpeg', '.webp', '.heic', '.bmp', '.tif', '.tiff'}
 
 
 def rodar(cmd, **kw):
-    return subprocess.run(cmd, capture_output=True, text=True, **kw)
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, encoding='utf8', errors='replace', **kw)
+    except FileNotFoundError:
+        nome = Path(cmd[0]).stem
+        ajuda = ('rode: python ver.py --instalar' if nome == 'whisper-cli' else
+                 'rode: winget install ' + ('yt-dlp.yt-dlp' if nome == 'yt-dlp' else 'Gyan.FFmpeg')) if WIN else (
+                 'rode: brew install ' + {'whisper-cli': 'whisper-cpp', 'ffprobe': 'ffmpeg'}.get(nome, nome))
+        sys.exit(f'falta o programa {nome} — {ajuda}')
 
 
 def ts(s):
@@ -51,6 +73,14 @@ def modelo():
 
 
 def instalar():
+    if WIN and not Path(WH).exists():
+        import zipfile
+        WHISPER_WIN.mkdir(parents=True, exist_ok=True)
+        print('baixando o whisper para Windows…', flush=True)
+        zip_ = WHISPER_WIN / 'whisper.zip'
+        urllib.request.urlretrieve(WHISPER_URL, zip_)
+        with zipfile.ZipFile(zip_) as z: z.extractall(WHISPER_WIN)
+        zip_.unlink()
     MODELOS.mkdir(parents=True, exist_ok=True)
     destino = MODELOS / MODELO_URL.rsplit('/', 1)[1]
     if destino.exists() and destino.stat().st_size > 100e6:
@@ -150,7 +180,7 @@ def transcrever(wav, pasta, idioma):
         r = rodar([WH, '-m', str(m), '-f', str(wav), '-l', idioma, '-np', '-oj', '-osrt', '-of', str(base)])
     if not js.exists():
         return None, f'whisper falhou: {r.stderr.strip()[-500:]}'
-    d = json.loads(js.read_text(errors='ignore'))
+    d = json.loads(js.read_text(encoding='utf8', errors='ignore'))
     segs, palavras = [], []
     for s in d.get('transcription', []):
         a, b = s['offsets']['from'] / 1000, s['offsets']['to'] / 1000
@@ -175,7 +205,7 @@ def transcrever(wav, pasta, idioma):
     segs = [s for s in segs if not alucinacao(s[2])]
     if palavras:
         (pasta / 'palavras.json').write_text(json.dumps(
-            [{'w': w, 's': round(a, 2), 'e': round(b, 2)} for a, b, w in palavras], ensure_ascii=False))
+            [{'w': w, 's': round(a, 2), 'e': round(b, 2)} for a, b, w in palavras], ensure_ascii=False), encoding='utf8')
     return segs, None
 
 
@@ -319,12 +349,13 @@ def analisar(fonte, o):
 
 def fim(pasta, rel, ler):
     rel += ['', '## Abrir com Read (nesta ordem)'] + [f'- `{x}`' for x in ler]
-    r = pasta / 'RELATORIO.md'; r.write_text('\n'.join(rel) + '\n')
+    r = pasta / 'RELATORIO.md'; r.write_text('\n'.join(rel) + '\n', encoding='utf8')
     print(f'RELATORIO: {r}\n{len(ler)} imagens para ler')
     return r
 
 
 if __name__ == '__main__':
+    for saida in (sys.stdout, sys.stderr): saida.reconfigure(encoding='utf8', errors='replace')
     a = sys.argv[1:]
     if not a or a[0] in ('-h', '--help'):
         print(__doc__); sys.exit(0)

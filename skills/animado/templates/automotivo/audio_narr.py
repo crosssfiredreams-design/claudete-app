@@ -1,5 +1,8 @@
 """Trilha chiptune + motor rotativo sintetizado + efeitos 8-bit, a partir de out/events.json"""
-import json, math
+import json, math, tempfile
+import os
+AQUI = os.path.dirname(os.path.abspath(__file__))
+TMP = tempfile.gettempdir()
 import numpy as np
 from scipy.signal import butter, sosfilt, lfilter
 from scipy.io import wavfile
@@ -12,7 +15,7 @@ KO = np.array([a for a, b in OUTK]); KV = np.array([b for a, b in OUTK])
 vis = np.interp(t, KO, KV)
 def v2o(v): return float(np.interp(v, KV, KO))
 rng = np.random.default_rng(7)
-D = json.load(open('/home/claude/rx/out/events.json'))
+D = json.load(open(AQUI + '/out/events.json'))
 EV, CURVE = D['events'], D['curve']
 def lp(x, f, o=2): return sosfilt(butter(o, f, 'low', fs=SR, output='sos'), x)
 def hp(x, f, o=2): return sosfilt(butter(o, f, 'high', fs=SR, output='sos'), x)
@@ -150,7 +153,7 @@ wind = (bp(wn, 250, 1800) * 0.7 + hp(wn, 3000) * 0.15) * gust * lamp
 tyre = lp(rng.standard_normal(N), 160, 2) * 2.0
 mix_amb = (wind * 0.11 + tyre * 0.06) * car_s
 # ---- gravação real do RX-7 (CC BY 3.0, Taz Ringer via Wikimedia Commons) nas partes em tempo real ----
-_sr, rec = wavfile.read('/home/claude/rx/assets/rx7_real.wav'); rec = rec.astype(float) / 32768
+_sr, rec = wavfile.read(AQUI + '/assets/rx7_real.wav'); rec = rec.astype(float) / 32768
 rec = hp(rec, 30)
 real = np.zeros(N); cover = np.zeros(N)
 SEGS = [  # (início no vídeo, fim no vídeo, início na gravação)
@@ -171,7 +174,7 @@ for a, b, src in SEGS:
     if b == DUR: env[-fd:] = 1
     real[i:j] += seg * env; cover[i:j] = np.maximum(cover[i:j], env)
 cover = lp(cover, 20, 1)
-_s2, nar = wavfile.read('/home/claude/rx/assets/narr.wav'); nar = nar.astype(float) / 32768
+_s2, nar = wavfile.read(AQUI + '/assets/narr.wav'); nar = nar.astype(float) / 32768
 voice = np.zeros(N)
 LINES = [  # (início no vídeo, início na fala, fim na fala, velocidade)
     (0.15, 0.10, 2.40, 1.0), (2.50, 2.56, 5.28, 1.0), (4.85, 5.40, 9.85, 1.15), (8.70, 10.03, 15.80, 1.0),
@@ -181,9 +184,9 @@ import subprocess, os
 for k, (at, a, b, sp) in enumerate(LINES):
     seg = nar[int(a * SR):int(b * SR)]
     if sp != 1.0:
-        wavfile.write('/tmp/l.wav', SR, (seg * 32767).astype(np.int16))
-        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', '/tmp/l.wav', '-af', f'atempo={sp}', '/tmp/l2.wav'])
-        seg = wavfile.read('/tmp/l2.wav')[1].astype(float) / 32768
+        wavfile.write(TMP + '/l.wav', SR, (seg * 32767).astype(np.int16))
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', TMP + '/l.wav', '-af', f'atempo={sp}', TMP + '/l2.wav'])
+        seg = wavfile.read(TMP + '/l2.wav')[1].astype(float) / 32768
     f = int(0.02 * SR); seg = seg.copy(); seg[:f] *= np.linspace(0, 1, f); seg[-f:] *= np.linspace(1, 0, f)
     add(voice, at, seg)
 voice = hp(voice, 80)
@@ -192,11 +195,11 @@ act = lp((np.abs(voice) > 0.02).astype(float), 3, 1); act = np.clip(act * 3, 0, 
 duck = 1 - 0.70 * act          # ~ -8 dB embaixo da voz
 mix = engine * 0.42 * (1 - cover) + real * 0.16 + turbo * (1 - 0.6 * cover) + drone + music * (1 - 0.35 * cover) + sfx + mix_amb * 0.6
 rest_ = mix * duck; voice_ = voice * 0.22
-np.save('/tmp/rest.npy', rest_); np.save('/tmp/voice.npy', voice_)
+np.save(TMP + '/rest.npy', rest_); np.save(TMP + '/voice.npy', voice_)
 mix = rest_ + voice_
 mix = lp(hp(mix, 25), 15000)
 mix /= np.max(np.abs(mix)) / 0.9
 r = int(0.01 * SR); mix[:r] *= np.linspace(0, 1, r); mix[-r:] *= np.linspace(1, 0, r)
 st = np.stack([mix, mix], 1); d = int(0.011 * SR); st[d:, 1] = mix[d:] * 0.82 + mix[:-d] * 0.18
-wavfile.write('/home/claude/rx/out/audio_narr.wav', SR, (st * 32767).astype(np.int16))
+wavfile.write(AQUI + '/out/audio_narr.wav', SR, (st * 32767).astype(np.int16))
 print('ok')

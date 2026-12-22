@@ -1,14 +1,17 @@
 import sys, os, math, json, subprocess
 import numpy as np, cv2
+import os, sys
+AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [AQUI, os.path.join(AQUI, *['..'] * 1)]
+import computador
 import cairocffi as cairo
 from PIL import Image, ImageDraw, ImageFont
 from engine import Engine, R, E, TAU
 
 W, H, FPS, DUR = 1080, 1920, 30, 35.0
 NF = int(DUR * FPS)
-OUT = '/home/claude/rx/out/'
-FONT = '/home/claude/rx/fonts/fontsource-press-start-2p-5.3.1/files/press-start-2p-latin-400-normal.woff'
-F = {k: ImageFont.truetype(FONT, k) for k in (18, 20, 22, 24, 26, 30, 44, 50, 64, 76)}
+OUT = AQUI + '/out/'
+FONT = AQUI + '/fonts/fontsource-press-start-2p-5.3.1/files/press-start-2p-latin-400-normal.woff'
+F = {k: computador.abrir_fonte(FONT, k) for k in (18, 20, 22, 24, 26, 30, 44, 50, 64, 76)}
 CHANNEL = 'MOTOR PIXEL'
 WHITE, ORANGE, BLUE, GREY = (245, 245, 240), (255, 154, 31), (110, 200, 255), (130, 135, 145)
 
@@ -118,7 +121,7 @@ def rpm_at(t):
     return 1050 + (7800 - 1050) * (math.log2(m) / 5) + 25 * math.sin(t * 13)
 
 # ---------------- camadas ----------------
-car_raw = cv2.imread('/home/claude/rx/assets/car.jpg')
+car_raw = cv2.imread(AQUI + '/assets/car.jpg')
 car_big = cv2.resize(car_raw, (W, H), interpolation=cv2.INTER_CUBIC)
 car_big = cv2.cvtColor(car_big, cv2.COLOR_BGR2RGB)
 
@@ -145,7 +148,7 @@ CLIPS = {}
 def clip_frame(name, ct):
     fs = CLIPS.get(name)
     if fs is None:
-        fs = sorted(glob.glob(f'/home/claude/rx/assets/{name}/*.jpg')); CLIPS[name] = fs
+        fs = sorted(glob.glob(AQUI + f'/assets/{name}/*.jpg')); CLIPS[name] = fs
     i = int(round(ct * 24))
     i = max(0, min(len(fs) - 1, i))
     im = cv2.cvtColor(cv2.imread(fs[i]), cv2.COLOR_BGR2RGB)

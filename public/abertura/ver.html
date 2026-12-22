@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Abertura da Claudete</title>
+<style>html,body{margin:0;height:100%;background:#070605;overflow:hidden}canvas{display:block}html.transp,html.transp body{background:transparent}</style></head>
+<body>
+<script>if (/[?&]transparente/.test(location.search)) document.documentElement.className = 'transp';</script>
+<script src="base.js"></script>
+<script>
+  // ver.html?n=tornado  (tornado | blocos | supernova | terminal | meteoro)
+  const n = (new URLSearchParams(location.search).get('n') || 'tornado').replace(/[^a-z]/g, '');
+  const s = document.createElement('script'); s.src = n + '.js'; document.body.append(s);
+</script>
+</body></html>

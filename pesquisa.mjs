@@ -1,6 +1,7 @@
 // 🔎 Pesquisa na internet para o cérebro reserva (Ollama), sem conta e sem chave.
 // 1º: navegador invisível (ferramentas/pesquisa-navegador.mjs) no Bing → DuckDuckGo.
-// Reserva: pedido simples (fetch) no Bing → DuckDuckGo Lite — esses às vezes levam desafio de robô.
+// Reserva (instalação sem o navegador invisível): pedido simples no Bing → DuckDuckGo Lite → Wikipédia. Sem navegador o Bing
+// às vezes responde só à primeira palavra da pergunta: por isso resultado que não combina com ela é jogado fora.
 // O Google pede captcha até no navegador invisível, por isso não é usado.
 // Só a PERGUNTA vai pro buscador: e-mails, telefones e números longos são apagados antes.
 
@@ -64,15 +65,31 @@ async function ddgLite(q) {
   }).filter((x) => /^https?:/.test(x.url) && !/duckduckgo\.com\/y\.js|\/\/duckduckgo\.com\/l/.test(x.url));
 }
 
+// Wikipédia: acesso oficial, sem chave
+async function wikipedia(q) {
+  const r = await fetch('https://pt.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=5&srsearch=' + encodeURIComponent(q), { headers: { 'User-Agent': 'app-de-conversa/1.0' }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error('Wikipédia respondeu ' + r.status);
+  return ((await r.json()).query?.search || []).map((x) => ({ titulo: x.title + ' – Wikipédia', url: 'https://pt.wikipedia.org/wiki/' + encodeURIComponent(x.title.replace(/ /g, '_')), resumo: semTags(x.snippet).slice(0, 300) }));
+}
+
+// o resultado fala mesmo do que foi perguntado? (60% das palavras importantes)
+const simples = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const COMUNS = new Set('que qual quais como para por com sem dos das nos nas uma uns umas seu sua foi sao ser tem ter the and for how what'.split(' '));
+export function combina(q, x) {
+  const ps = [...new Set(simples(q).match(/[a-z0-9]+/g) || [])].filter((p) => (p.length > 2 || /\d/.test(p)) && !COMUNS.has(p));
+  const t = simples(`${x.titulo} ${x.resumo} ${x.url}`);
+  return ps.filter((p) => t.includes(p.length > 5 ? p.slice(0, -1) : p)).length >= Math.ceil(ps.length * 0.6);
+}
+
 export { bing as _bing, ddgLite as _ddgLite }; // usados pelos testes
 
 export async function buscar(q) {
   const erros = [];
-  for (const [nome, f] of [['Bing', bing], ['DuckDuckGo', ddgLite]]) {
+  for (const [nome, f] of [['Bing', bing], ['DuckDuckGo', ddgLite], ['Wikipédia', wikipedia]]) {
     try {
-      const r = (await f(q)).filter((x, i, a) => a.findIndex((y) => y.url === x.url) === i);
-      if (r.length) return { buscador: nome, resultados: r.slice(0, 8) };
-      erros.push(nome + ': nenhum resultado');
+      const r = (await f(q)).filter((x, i, a) => a.findIndex((y) => y.url === x.url) === i && combina(q, x));
+      if (r.length >= (nome === 'Wikipédia' ? 1 : 2)) return { buscador: nome, resultados: r.slice(0, 8) };
+      erros.push(nome + ': nada sobre isso');
     } catch (e) { erros.push(nome + ': ' + e.message); }
   }
   throw new Error('a pesquisa não funcionou (' + erros.join('; ') + ')');
@@ -111,7 +128,7 @@ export async function pesquisar(pergunta, { paginas = 3 } = {}) {
   } catch (e) { erroNav = e.message; }
   let buscador, resultados;
   try { ({ buscador, resultados } = await buscar(q)); }
-  catch (e) { throw new Error(`navegador: ${erroNav}; ${e.message}`); }
+  catch (e) { console.log('[pesquisa] navegador:', erroNav.split('\n')[0]); throw e; }
   const lidas = await Promise.all(resultados.slice(0, paginas + 2).map((r) => lerPagina(r.url).then((t) => t, () => '')));
   const fontes = [];
   for (let i = 0; i < resultados.length && fontes.length < 6; i++) {

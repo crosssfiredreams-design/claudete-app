@@ -4,12 +4,13 @@
 //     (app + skills + memória + scripts locais). Guarda os últimos 30 dias. SSD desligado = pula e tenta depois.
 // Senhas/chaves NUNCA entram: as chaves ficam em ~/Library/Application Support/Claudete e o token no Keychain;
 // e antes de salvar o histórico, ele procura chaves nos arquivos — se achar, NÃO salva e avisa.
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 
-const APP = path.dirname(new URL(import.meta.url).pathname);
+const APP = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(APP, '..');
 const MEMORIA = path.join(os.homedir(), '.claude/projects/-Users-apple-Documents-meu-ambiente/memory');
 const SSD = '/Volumes/SSD 2T/Claudete/6 - Backup do app Claudete';
@@ -23,7 +24,6 @@ data/navegador-pesquisa/
 data/conversas/
 data/*.log
 data/*.json
-ferramentas/ler-texto
 .DS_Store
 *.log
 # dados do SEU canal e prints de trabalho: ficam só no Mac/SSD, nunca vão pro GitHub
@@ -100,7 +100,7 @@ export function fazerCopia() {
   return r;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
   const r = fazerCopia();
   console.log('💾 Histórico:', r.historico);
   console.log('💾 SSD:', r.ssd);

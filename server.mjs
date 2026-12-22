@@ -4,9 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
-import { spawn, exec } from 'node:child_process';
-import { lerTokenReserva, marcarErroLogin, rotaLogin } from './login.mjs'; // 🔑 login normal + reserva
+import { spawn } from 'node:child_process';
+import { WIN, TEMP, ambienteClaude, rodarClaude, encerrar, abrirLink } from './sistema.mjs'; // 🖥️ diferenças entre Mac e Windows
+import { lerTokenReserva, tokenSemLogin, marcarErroLogin, rotaLogin } from './login.mjs'; // 🔑 login normal + reserva
 import { fileURLToPath } from 'node:url';
+import { tts, elevenConectado } from './eleven.mjs'; // voz do ElevenLabs (opcional)
 import * as reserva from './reserva.mjs'; // plano B offline: cérebro (Ollama) e voz locais
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -16,7 +18,7 @@ const WORKDIR = PASTA.workdir;
 const DATA = PASTA.conversas;
 const PUBLIC = path.join(ROOT, 'public');
 const PORT = Number(process.env.PORT || 4545);
-// chaves de API salvas pela aba 🔑 (ficam fora da Claudete, em ~/Library/Application Support/Claudete)
+// chaves de API salvas pela aba 🔑 (ficam fora da Claudete, na pasta de configuração do sistema)
 try { (await import('./chaves.mjs')).aplicarChaves(); } catch (e) { console.log('chaves não carregadas:', e.message); }
 const CLAUDE_BIN = process.env.CLAUDE_BIN || 'claude';
 if (PASTA.pronta) fs.mkdirSync(DATA, { recursive: true }); // disco desligado/1ª vez: NUNCA cria pasta vazia
@@ -24,6 +26,7 @@ else console.log(`📁 Pasta da Claudete: ${PASTA.motivo} — esperando a pessoa
 // sair limpo faz o vigia religar (com a pasta/versão nova)
 const religar = () => { if (process.env.CLAUDETE_VIGIA) setTimeout(() => process.exit(0), 1500); else console.log('Reinicie a Claudete para aplicar.'); };
 
+const SEM_CLAUDE = 'o Claude Code não está instalado neste computador. ' + (WIN ? 'Abra o PowerShell e rode: irm https://claude.ai/install.ps1 | iex' : 'Abra o Terminal e rode: curl -fsSL https://claude.ai/install.sh | bash');
 const rodando = new Map(); // id da conversa -> processo do claude
 
 // ---------- armazenamento ----------
@@ -57,7 +60,7 @@ function enviarArquivo(res, p) {
 
 // ---------- execução do Claude Code ----------
 
-// LOGIN RESERVA: token de 1 ano (claude setup-token) guardado no Keychain (código em login.mjs).
+// LOGIN RESERVA: token de 1 ano (claude setup-token) guardado no cofre do sistema (código em login.mjs).
 // Só é usado quando o login normal (digital/claude.ai) falha por problema de login.
 const pareceErroDeLogin = (s) => /401|unauthori|authenticat|\/login|not logged|log ?in|oauth|token.{0,30}(expir|revog|revok|invalid)|invalid.{0,20}(key|token|credential)/i.test(String(s || ''));
 
@@ -73,25 +76,21 @@ function executar(conv, texto, opcoes, res, usandoReserva = false) {
   if (conv.sessionId) args.push('--resume', conv.sessionId);
 
   // remove variáveis de uma sessão "pai" para o claude filho rodar como sessão independente
-  const env = { ...process.env };
-  for (const k of Object.keys(env)) if (k === 'CLAUDECODE' || k.startsWith('CLAUDE_CODE_')) delete env[k];
-  // usa o login da assinatura (claude.ai), não os créditos pagos da API
-  delete env.ANTHROPIC_API_KEY;
-  delete env.ANTHROPIC_AUTH_TOKEN;
-  // CLAUDE_CODE_OAUTH_TOKEN já foi removido acima (prefixo CLAUDE_CODE_): por padrão usa o login normal.
-  // Na segunda tentativa (login normal falhou) entra o token reserva.
-  let tokenReserva = '';
-  if (usandoReserva) { tokenReserva = lerTokenReserva(); env.CLAUDE_CODE_OAUTH_TOKEN = tokenReserva; }
+  // (login da assinatura, nunca créditos da API). Por padrão usa o login normal; o token de 1 ano entra na segunda tentativa,
+  // ou direto quando este computador só tem ele.
+  const env = ambienteClaude(usandoReserva ? lerTokenReserva() : '');
+  if (WIN) env.PYTHONUTF8 = '1'; // scripts das skills leem e escrevem com acento certo no Windows
 
-  const proc = spawn(CLAUDE_BIN, args, { cwd: WORKDIR, env });
+  const proc = rodarClaude(args, { cwd: WORKDIR, env }, CLAUDE_BIN);
   rodando.set(conv.id, proc);
+  proc.stdin.on('error', () => {}); // o Claude pode nem abrir, ou fechar antes de ler
   proc.stdin.end(texto);
 
   const msg = { papel: 'assistente', partes: [], inicio: Date.now() };
   conv.mensagens.push(msg);
   const ferramentas = new Map();
   const ev = (o) => { if (!res.writableEnded) res.write(`data: ${JSON.stringify(o)}\n\n`); };
-  let buf = '', stderr = '', terminou = false, reservaMotivo = null;
+  let buf = '', stderr = '', terminou = false, reservaMotivo = null, sintetico = '';
   const temTexto = () => msg.partes.some((x) => x.tipo === 'texto' || x.tipo === 'ferramenta');
 
   const linha = (l) => {
@@ -102,6 +101,8 @@ function executar(conv, texto, opcoes, res, usandoReserva = false) {
     } else if (o.type === 'stream_event' && !o.parent_tool_use_id) {
       const e = o.event;
       if (e?.type === 'content_block_delta' && e.delta?.type === 'text_delta') ev({ t: 'delta', texto: e.delta.text });
+    } else if (o.type === 'assistant' && o.message?.model === '<synthetic>') {
+      sintetico = (o.message.content || []).map((b) => b.text || '').join('') || sintetico; // aviso do programa, não resposta: decide no 'result'
     } else if (o.type === 'assistant' && !o.parent_tool_use_id) {
       for (const b of o.message?.content || []) {
         if (b.type === 'text' && b.text) msg.partes.push({ tipo: 'texto', texto: b.text });
@@ -128,6 +129,7 @@ function executar(conv, texto, opcoes, res, usandoReserva = false) {
       if (o.session_id) conv.sessionId = o.session_id;
       // Claude caiu (rede, limite, sobrecarga) sem responder nada → passa a vez pro cérebro reserva local
       if (o.is_error && !temTexto() && (reserva.pareceFalha(o.result || o.subtype) || pareceErroDeLogin(o.result))) { reservaMotivo = o.result || o.subtype; return; }
+      if (!o.is_error && !msg.partes.length && sintetico) msg.partes.push({ tipo: 'texto', texto: sintetico });
       if (!o.is_error) marcarErroLogin(null); // respondeu: o login está bom
       if (usandoReserva && !o.is_error) msg.login = 'reserva';
       msg.custo = o.total_cost_usd; msg.duracao = o.duration_ms;
@@ -139,7 +141,7 @@ function executar(conv, texto, opcoes, res, usandoReserva = false) {
 
   proc.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { linha(buf.slice(0, i)); buf = buf.slice(i + 1); } });
   proc.stderr.on('data', (d) => (stderr += d));
-  proc.on('error', (e) => { stderr += e.message; });
+  proc.on('error', (e) => { stderr += e.code === 'ENOENT' ? SEM_CLAUDE : e.message; });
   proc.on('close', (code) => {
     if (buf.trim()) linha(buf);
     rodando.delete(conv.id);
@@ -153,11 +155,13 @@ function executar(conv, texto, opcoes, res, usandoReserva = false) {
       const falhou = usandoReserva ? 'O login normal caiu e o login reserva também não funcionou' : 'O login normal caiu e não há login reserva salvo';
       console.log('[login] ' + falhou);
       marcarErroLogin(String(reservaMotivo || stderr).trim().slice(0, 300));
-      const aviso = `🔑 ${falhou}. Abra 🔐 Login na barra da esquerda pra entrar de novo — ou pergunte aqui que eu explico o passo a passo.`;
+      const nunca = !usandoReserva && /not logged/i.test(reservaMotivo || stderr);
+      const aviso = nunca ? '🔑 Falta entrar na sua conta do Claude neste computador. Abra 🔐 Login na barra da esquerda e clique em "Entrar de novo (login normal)".'
+        : `🔑 ${falhou}. Abra 🔐 Login na barra da esquerda pra entrar de novo — ou pergunte aqui que eu explico o passo a passo.`;
       msg.partes.push({ tipo: 'aviso', texto: aviso }); ev({ t: 'aviso', texto: aviso });
     }
-    if (!proc.killed && !temTexto() && (reservaMotivo || (!terminou && (reserva.pareceFalha(stderr || 'falha') || pareceErroDeLogin(stderr))))) {
-      return reserva.executarLocal(conv, texto, res, { motivo: reservaMotivo || stderr.trim().slice(0, 200) || `claude saiu com código ${code}`, salvar, msg });
+    if (!proc.killed && !temTexto() && (reservaMotivo || (!terminou && (stderr.includes(SEM_CLAUDE) || reserva.pareceFalha(stderr || 'falha') || pareceErroDeLogin(stderr))))) {
+      return reserva.executarLocal(conv, texto, res, { motivo: reservaMotivo || stderr.trim().slice(0, 250) || `claude saiu com código ${code}`, salvar, msg });
     }
     if (!terminou) {
       const erro = proc.killed ? 'Interrompido.' : (stderr.trim() || `claude saiu com código ${code}`);
@@ -170,39 +174,23 @@ function executar(conv, texto, opcoes, res, usandoReserva = false) {
   res.on('close', () => { /* se a aba fechar, o claude continua e salva no arquivo */ });
 }
 
-// ---------- ElevenLabs (voz opcional) ----------
-let vozPadrao = process.env.ELEVENLABS_VOICE_ID || null;
-async function tts(texto) {
-  const key = process.env.ELEVENLABS_API_KEY;
-  if (!key) throw new Error('ELEVENLABS_API_KEY não definida');
-  if (!vozPadrao) {
-    const r = await fetch('https://api.elevenlabs.io/v1/voices', { headers: { 'xi-api-key': key } });
-    const j = await r.json();
-    const vs = j.voices || [];
-    vozPadrao = process.env.ELEVENLABS_VOICE_ID // voz fixa, se definida
-      || vs.find((v) => /portug|brazil|brasil|pt-br/i.test(JSON.stringify(v.labels || {}) + ' ' + v.name))?.voice_id
-      || vs[0]?.voice_id;
-    if (!vozPadrao) throw new Error('nenhuma voz encontrada na conta ElevenLabs');
-  }
-  const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${vozPadrao}?output_format=mp3_44100_128`, {
-    method: 'POST', headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: texto.slice(0, 4000), model_id: 'eleven_multilingual_v2' }), // multilíngue: fala português com sotaque certo
-  });
-  if (!r.ok) throw new Error(`ElevenLabs ${r.status}: ${await r.text()}`);
-  return Buffer.from(await r.arrayBuffer());
-}
-
 // ---------- rotas ----------
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const p = url.pathname;
   const m = p.match(/^\/api\/conversas\/([\w-]+)(\/\w+)?$/);
   try {
+    if (p === '/api/vivo') return json(res, 200, { ok: true });
     if (p.startsWith('/api/pasta')) return (await import('./pasta.mjs')).rotaPasta(req, res, url, json, corpo, { ocupado: () => rodando.size > 0, reiniciar: religar });
+    if (p === '/api/trancadas') return await (await import('./chaves-trancadas.mjs')).rotaTrancadas(req, res, json, corpo);
+    if (p === '/api/relatorio') return json(res, 200, { texto: await (await import('./relatorio.mjs')).relatorio(req.headers['user-agent']) });
+    // 📴 ferramentas para usar sem internet (código em offline.mjs)
+    if (p.startsWith('/api/offline')) return (await import('./offline.mjs')).rotaOffline(req, res, p, json, reserva.jaTemOffline);
+    if (p === '/api/ouvir' || p === '/api/ouvir/preparar') return await (await import('./offline.mjs')).rotaOuvir(req, res, p, json);
     // sem pasta pronta (1ª vez ou disco desligado): só a tela de pasta funciona
     if (!PASTA.pronta && (p.startsWith('/api/') || p === '/arquivo') && !['/api/info', '/api/atualizar', '/api/login'].some((x) => p.startsWith(x)))
       return json(res, 503, { erro: PASTA.motivo === 'primeira vez' ? 'escolha a pasta da Claudete primeiro' : `a pasta da Claudete não está disponível (${PASTA.motivo})`, pasta: true });
-    if (p === '/api/info') return json(res, 200, { workdir: WORKDIR, pastaPronta: PASTA.pronta, elevenlabs: !!process.env.ELEVENLABS_API_KEY, ollama: await reserva.ollamaOk(), online: await reserva.online() });
+    if (p === '/api/info') return json(res, 200, { sistema: process.platform, workdir: WORKDIR, pastaPronta: PASTA.pronta, elevenlabs: elevenConectado(), vozLocal: reserva.vozLocalInstalada(), ouvirOffline: reserva.ouvirOffline(), ...(await (async () => { const [ms, online] = await Promise.all([reserva.modelosNaTela(), reserva.online()]); return { ollama: !!ms, modelosLocais: ms || [], online }; })()) });
     if (p === '/api/conversas' && req.method === 'GET') return json(res, 200, listar());
     if (p === '/api/conversas' && req.method === 'POST') {
       const c = { id: crypto.randomUUID(), titulo: 'Nova conversa', mensagens: [], sessionId: null, criado: Date.now() };
@@ -214,8 +202,8 @@ const server = http.createServer(async (req, res) => {
       const acao = m[2];
       if (!acao && req.method === 'GET') return json(res, 200, { ...conv, rodando: rodando.has(conv.id) });
       if (!acao && req.method === 'PATCH') { const b = await corpo(req); if (b.titulo) conv.titulo = String(b.titulo).slice(0, 120); salvar(conv); return json(res, 200, conv); }
-      if (!acao && req.method === 'DELETE') { rodando.get(conv.id)?.kill(); fs.unlinkSync(arq(conv.id)); return json(res, 200, { ok: true }); }
-      if (acao === '/parar' && req.method === 'POST') { rodando.get(conv.id)?.kill('SIGINT'); return json(res, 200, { ok: true }); }
+      if (!acao && req.method === 'DELETE') { encerrar(rodando.get(conv.id)); fs.unlinkSync(arq(conv.id)); return json(res, 200, { ok: true }); }
+      if (acao === '/parar' && req.method === 'POST') { encerrar(rodando.get(conv.id), 'SIGINT'); return json(res, 200, { ok: true }); }
       if (acao === '/enviar' && req.method === 'POST') {
         if (rodando.has(conv.id)) return json(res, 409, { erro: 'já está rodando' });
         const b = await corpo(req);
@@ -232,10 +220,10 @@ const server = http.createServer(async (req, res) => {
         // "🏠 Local" escolhido no seletor, ou sem internet → cérebro reserva no próprio Mac
         if (String(b.modelo || '').startsWith('local')) {
           const mod = String(b.modelo).split(':').slice(1).join(':') || reserva.MODELO_RESERVA;
-          return reserva.executarLocal(conv, texto, res, { modelo: mod, salvar });
+          return reserva.executarLocal(conv, texto, res, { modelo: mod, soLocal: true, salvar });
         }
         if (!(await reserva.online())) return reserva.executarLocal(conv, texto, res, { motivo: 'sem internet', salvar });
-        return executar(conv, texto, { modo: b.modo, modelo: b.modelo }, res);
+        return executar(conv, texto, { modo: b.modo, modelo: b.modelo }, res, !!(await tokenSemLogin()));
       }
     }
     // anexos: o navegador manda o arquivo cru; salvamos em <pasta de trabalho>/entrada/ e devolvemos o caminho
@@ -282,7 +270,8 @@ const server = http.createServer(async (req, res) => {
     // arquivos da pasta de trabalho (para pré-visualizar imagens/vídeos gerados)
     if (p === '/arquivo') {
       const alvo = path.resolve(WORKDIR, url.searchParams.get('p') || '');
-      if (!alvo.startsWith(WORKDIR + path.sep) && !alvo.startsWith('/tmp/')) return json(res, 403, { erro: 'fora da pasta de trabalho' });
+      const dentro = (raiz) => (WIN ? alvo.toLowerCase().startsWith((raiz + path.sep).toLowerCase()) : alvo.startsWith(raiz + path.sep)); // no Windows maiúscula e minúscula são iguais
+      if (!dentro(WORKDIR) && !dentro(WIN ? TEMP : '/tmp')) return json(res, 403, { erro: 'fora da pasta de trabalho' });
       return enviarArquivo(res, alvo);
     }
     const f = path.resolve(PUBLIC, '.' + (p === '/' ? '/index.html' : p));
@@ -293,14 +282,16 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+for (const s of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(s, () => process.exit(0)); // sair sempre fecha a voz e o motor offline
 server.listen(PORT, '127.0.0.1', () => {
   const u = `http://localhost:${PORT}`;
   console.log(`Claudete rodando em ${u}\nPasta de trabalho do Claude: ${WORKDIR}`);
-  if (process.env.ABRIR !== '0') exec(`open -a Safari "${u}" || open "${u}"`);
+  if (process.env.ABRIR !== '0') abrirLink(u);
   // ficou de pé 20 s depois de uma atualização → a versão nova "provou que liga"
   setTimeout(async () => { try { (await import('./atualizar.mjs')).confirmarQueLigou(); } catch {} }, 20000).unref();
   // app instalado: garante as skills do pacote dentro da pasta da Claudete (útil logo depois de escolher/trocar a pasta)
   if (PASTA.pronta) import('./atualizar.mjs').then((a) => a.instalarSkills()).catch(() => {});
+  if (PASTA.pronta) import('./offline.mjs').then((o) => o.retomar()).catch((e) => console.log('[offline]', e.message)); // download que ficou no meio
 });
 
 // 💾 cópia de segurança sozinha: 5 min depois de ligar e depois a cada 3 h (histórico git + cópia do dia no SSD).
@@ -308,7 +299,7 @@ server.listen(PORT, '127.0.0.1', () => {
 // Só no computador MESTRE: no app instalado (cliente) o código tem que ficar igual ao do GitHub.
 async function copiaDeSeguranca() {
   try { if ((await import('./atualizar.mjs')).papel() !== 'mestre') return; } catch { return; }
-  const p = spawn(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'copia-seguranca.mjs')], { stdio: 'ignore' });
+  const p = spawn(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'copia-seguranca.mjs')], { stdio: 'ignore', windowsHide: true });
   p.on('error', () => {});
 }
 setTimeout(copiaDeSeguranca, 5 * 60 * 1000).unref();

@@ -1,3 +1,6 @@
+import os, sys
+AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [AQUI, os.path.join(AQUI, *['..'] * 1), os.path.join(AQUI, *['..'] * 2)]
+import computador
 import json, random, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from langs import LANGS, font_for
@@ -5,7 +8,7 @@ random.seed(5)
 _fc = {}
 def F(text, size, serif=False):
     k = (font_for(text, serif), size)
-    if k not in _fc: _fc[k] = ImageFont.truetype(k[0], size, layout_engine=ImageFont.Layout.RAQM)
+    if k not in _fc: _fc[k] = computador.abrir_fonte(k[0], size)
     return _fc[k]
 PH = [t for _, t in LANGS]
 
@@ -40,8 +43,8 @@ if __name__ == '__main__':
         w = min(1010, f.getlength(p) + 4)
         rects.append([(2048 + x0) / 4096, (2048 + y0) / 4096, w / 4096, 36 / 4096])
     S.paste(atl, (2048, 2048))
-    S.save('/home/claude/rosa/texS.png')
+    S.save(AQUI + '/texS.png')
     B, counts['big'] = text_sheet(4096, 4096, [56, 72, 96, 130, 170], [3, 3, 3, 2, 1], serif=True, seed=4, bright=(170, 255))
-    B.save('/home/claude/rosa/texB.png')
-    json.dump({'rects': rects, 'counts': counts}, open('/home/claude/rosa/tex.json', 'w'))
+    B.save(AQUI + '/texB.png')
+    json.dump({'rects': rects, 'counts': counts}, open(AQUI + '/tex.json', 'w'))
     print(counts)

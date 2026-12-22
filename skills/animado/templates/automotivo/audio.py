@@ -1,12 +1,14 @@
 """Trilha chiptune + motor rotativo sintetizado + efeitos 8-bit, a partir de out/events.json"""
 import json, math
+import os
+AQUI = os.path.dirname(os.path.abspath(__file__))
 import numpy as np
 from scipy.signal import butter, sosfilt, lfilter
 from scipy.io import wavfile
 
 SR = 44100; DUR = 35.0; N = int(SR * DUR); t = np.arange(N) / SR
 rng = np.random.default_rng(7)
-D = json.load(open('/home/claude/rx/out/events.json'))
+D = json.load(open(AQUI + '/out/events.json'))
 EV, CURVE = D['events'], D['curve']
 def lp(x, f, o=2): return sosfilt(butter(o, f, 'low', fs=SR, output='sos'), x)
 def hp(x, f, o=2): return sosfilt(butter(o, f, 'high', fs=SR, output='sos'), x)
@@ -144,7 +146,7 @@ wind = (bp(wn, 250, 1800) * 0.7 + hp(wn, 3000) * 0.15) * gust * lamp
 tyre = lp(rng.standard_normal(N), 160, 2) * 2.0
 mix_amb = (wind * 0.11 + tyre * 0.06) * car_s
 # ---- gravação real do RX-7 (CC BY 3.0, Taz Ringer via Wikimedia Commons) nas partes em tempo real ----
-_sr, rec = wavfile.read('/home/claude/rx/assets/rx7_real.wav'); rec = rec.astype(float) / 32768
+_sr, rec = wavfile.read(AQUI + '/assets/rx7_real.wav'); rec = rec.astype(float) / 32768
 rec = hp(rec, 30)
 real = np.zeros(N); cover = np.zeros(N)
 SEGS = [  # (início no vídeo, fim no vídeo, início na gravação)
@@ -170,5 +172,5 @@ mix = lp(hp(mix, 25), 15000)
 mix /= np.max(np.abs(mix)) / 0.9
 r = int(0.01 * SR); mix[:r] *= np.linspace(0, 1, r); mix[-r:] *= np.linspace(1, 0, r)
 st = np.stack([mix, mix], 1); d = int(0.011 * SR); st[d:, 1] = mix[d:] * 0.82 + mix[:-d] * 0.18
-wavfile.write('/home/claude/rx/out/audio.wav', SR, (st * 32767).astype(np.int16))
+wavfile.write(AQUI + '/out/audio.wav', SR, (st * 32767).astype(np.int16))
 print('ok')

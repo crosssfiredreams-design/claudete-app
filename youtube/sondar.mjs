@@ -1,7 +1,8 @@
 // Sonda a página atual do Studio: lista botões/ids visíveis e tira print. node sondar.mjs [clicar-seletor] [print.png]
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { conectarOpera } from './navegador.mjs';
-const [sel, foto = '/Users/apple/Documents/meu-ambiente/estudio/youtube/sonda.png'] = process.argv.slice(2);
+const [sel, foto = fileURLToPath(new URL('./sonda.png', import.meta.url))] = process.argv.slice(2);
 const b = await conectarOpera();
 const p = b.contexts()[0].pages().find((x) => x.url().includes('studio.youtube.com'));
 if (sel) { await p.locator(sel).first().click({ timeout: 15000 }); await p.waitForTimeout(2500); }

@@ -7,12 +7,13 @@
 // Trechos entre linhas com "SO-PESSOAL-INICIO" e "SO-PESSOAL-FIM" saem da versão pública.
 // Antes de enviar, cada canal passa por uma trava: chave/senha → não envia; no público, palavras pessoais
 // (lista local em data/pessoal.json, que nunca sai deste Mac) → não envia.
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 
-const APP = path.dirname(new URL(import.meta.url).pathname);
+const APP = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(APP, '..');
 const SKILLS = path.join(RAIZ, 'skills');
 const BASE = path.join(os.homedir(), 'Library/Application Support/Claudete/canais');
@@ -25,9 +26,10 @@ export const CANAIS = [
 
 const FORA = [/^testes\//, /(^|\/)\.DS_Store$/, /(^|\/)__pycache__\//, /\.pyc$/];
 const CHAVE = /sk-ant-(oat|api)\d\d-[\w-]{20,}|AIza[\w-]{30,}|\bsk-(proj-)?[A-Za-z0-9_-]{40,}|\bxi-[a-f0-9]{30,}|\bgh[opsu]_[A-Za-z0-9]{30,}/;
-const TEXTO = /\.(m?js|json|md|txt|py|sh|command|html|css|ts|tsx|swift|ya?ml|bat|ps1)$|(^|\/)\.gitignore$/i;
+const TEXTO = /\.(m?js|json|md|txt|py|sh|command|html|css|ts|tsx|swift|ya?ml|bat|cmd|ps1)$|(^|\/)\.gitignore$/i;
 
-const git = (dir, ...a) => execFileSync('git', ['-C', dir, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 }).trim();
+// postBuffer: o padrão do Git é 1 MB; envio maior que isso (a abertura animada tem 13 MB) o GitHub derrubava no meio
+const git = (dir, ...a) => execFileSync('git', ['-c', 'http.postBuffer=524288000', '-C', dir, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 300000 }).trim();
 
 function listarSkills(dir = SKILLS, base = 'skills') {
   const out = [];
@@ -109,7 +111,7 @@ export function montarCanal(c) {
       if (CHAVE.test(t)) problemas.push(`${f.rel}: parece ter chave/senha`);
       const achou = proibidas.find((p) => t.toLowerCase().includes(p.toLowerCase()));
       if (achou) problemas.push(`${f.rel}: tem algo pessoal ("${achou.slice(0, 3)}…")`);
-      fs.writeFileSync(destino, t);
+      fs.writeFileSync(destino, t, { mode: fs.statSync(f.abs).mode }); // sem isto o Mac não abre o .command
     } else fs.copyFileSync(f.abs, destino);
   }
   if (c.publico) fs.writeFileSync(path.join(dir, 'LEIA-ME.md'), LEIA_ME);
@@ -130,7 +132,7 @@ export function enviarCanal(c, versao, mensagem) {
 }
 
 // uso na mão: node canais.mjs conferir  → monta os dois canais sem enviar e mostra os problemas
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
   for (const c of CANAIS) {
     const r = montarCanal(c);
     console.log(`${c.nome}: ${r.arquivos} arquivos em ${r.dir}`, r.problemas.length ? r.problemas : '✅ sem problemas');

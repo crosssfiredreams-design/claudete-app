@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 DUR = 5132 / 30; N = ns(DUR)
 voice, sr = read_wav(os.path.join(ROOT, "voice.wav")); voice = st(voice)[:, :N]
 voice = np.pad(voice, ((0, 0), (0, max(0, N - voice.shape[1]))))
-words = json.load(open(os.path.join(ROOT, "words.json")))
+words = json.load(open(os.path.join(ROOT, "words.json"), encoding="utf8"))
 R = rng(12)
 T = lambda d: np.arange(ns(d)) / SR
 

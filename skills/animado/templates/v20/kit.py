@@ -9,6 +9,8 @@ SCX, SCY, SCW, SCH = 16, 104, 1048, 1020
 BG = (7, 8, 12)
 import shutil
 FFMPEG = shutil.which('ffmpeg') or '/opt/homebrew/bin/ffmpeg'
+sys.path[:0] = [ROOT, os.path.join(ROOT, '..')]
+import computador  # fontes, cairo e placa de vídeo em cada sistema
 
 def cl(x, a=0., b=1.): return max(a, min(b, x))
 def ss(x): x = cl(x); return x * x * (3 - 2 * x)
@@ -21,8 +23,8 @@ TAU = 2 * math.pi
 def _pick(*ps):
     for p in ps:
         if os.path.exists(p.split('#')[0]): return p
-    return ps[-1]
-# Linux (nuvem) ou Mac: usa a primeira fonte que existir; '#n' = índice dentro do .ttc
+    return computador.fonte(ps[0])  # Windows: acha a equivalente
+# Linux, Mac ou Windows: usa a primeira fonte que existir; '#n' = índice dentro do .ttc
 F_INTER_B = _pick('/usr/share/fonts/opentype/inter/Inter-Bold.otf', '/System/Library/Fonts/HelveticaNeue.ttc#1')
 F_INTER_M = _pick('/usr/share/fonts/opentype/inter/Inter-Medium.otf', '/System/Library/Fonts/HelveticaNeue.ttc#10')
 F_INTER_R = _pick('/usr/share/fonts/opentype/inter/Inter-Regular.otf', '/System/Library/Fonts/HelveticaNeue.ttc#0')

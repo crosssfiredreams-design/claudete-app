@@ -54,7 +54,7 @@
 
     const n = el('div', 'skill');
     n.innerHTML = `<div class="topo"><b>${bolinha(j.normal.ok)} Login normal (principal)</b><span class="info">${esc(j.normal.info || '')}</span></div>
-      <p class="desc" style="-webkit-line-clamp:unset">É a conta do Mac. É sempre o primeiro a ser usado.<br>
+      <p class="desc" style="-webkit-line-clamp:unset">É a conta deste computador. É sempre o primeiro a ser usado.<br>
       Se caiu: clique no botão, e no Terminal digite ${cmd('/login')} → escolha a <b>assinatura</b> (Claude account with subscription) → autorize no navegador → digite ${cmd('/exit')}.<br>
       <small>Pelo Terminal, sem o botão: ${cmd('claude')} e depois ${cmd('/login')}</small></p>
       <div class="acoesLogin"><button class="chip">🔓 Entrar de novo (login normal)</button><span class="resLogin"></span></div>`;
@@ -64,7 +64,7 @@
     const r = el('div', 'skill');
     r.innerHTML = `<div class="topo"><b>${bolinha(j.reserva.ok)} Login reserva (token de 1 ano)</b><span class="info">${esc(j.reserva.info || '')}</span></div>
       <p class="desc" style="-webkit-line-clamp:unset">Só entra quando o login normal cai. Vale ~1 ano.<br>
-      <b>Jeito automático:</b> clique em <b>✨ Gerar e salvar sozinho</b> → clique em <b>Authorize</b> no navegador → pronto (a Claudete pega o código, testa e salva; o token atual só é trocado se o novo funcionar).<br>
+      <b>Jeito automático:</b> clique em <b>✨ Gerar e salvar sozinho</b> → clique em <b>Authorize</b> no navegador → ${NO_WINDOWS ? 'copie o código <b>sk-ant-oat01-</b> que aparece na janela preta (selecione e Ctrl+C) → ' : ''}pronto (a Claudete pega o código, testa e salva; o token atual só é trocado se o novo funcionar).<br>
       <small>Jeito manual: <b>Gerar token novo</b> → autorize → copie o código <b>sk-ant-oat01-</b> do Terminal → cole abaixo. Pelo Terminal: ${cmd('claude setup-token')}</small></p>
       <div class="acoesLogin"><button class="chip on" id="tokenAuto">✨ Gerar e salvar sozinho</button><span class="resLogin" id="tokenAutoRes"></span></div>
       <div class="acoesLogin"><button class="chip">🧾 Gerar token novo (manual)</button><span class="resLogin"></span></div>

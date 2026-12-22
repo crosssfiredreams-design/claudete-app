@@ -8,7 +8,7 @@ import numpy as np, soundfile as sf
 args = sys.argv[1:]; tempo = 1.0
 if "--tempo" in args: i = args.index("--tempo"); tempo = float(args[i + 1]); del args[i:i + 2]
 trans, parts = args[0], args[1:]
-SR = 48000; d = json.load(open(trans)); out = []; W = []; cur = 0.0
+SR = 48000; d = json.load(open(trans, encoding="utf8")); out = []; W = []; cur = 0.0
 for pi, (tr, mp3) in enumerate(zip(d["transcripts"], parts)):
     wav = f"_p{pi}.wav"; subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", mp3, "-ac", "1", "-ar", str(SR), wav], check=True)
     a, _ = sf.read(wav)
@@ -34,5 +34,5 @@ for pi, (tr, mp3) in enumerate(zip(d["transcripts"], parts)):
 sf.write("_voice.wav", np.concatenate(out), SR, subtype="PCM_24")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", "_voice.wav", "-af", f"atempo={tempo}", "-ar", str(SR), "-c:a", "pcm_s24le", "voice48.wav"], check=True)
 for w in W: w["s"] = round(w["s"] / tempo, 3); w["e"] = round(w["e"] / tempo, 3)
-json.dump(W, open("words.json", "w"), ensure_ascii=False)
+json.dump(W, open("words.json", "w", encoding="utf8"), ensure_ascii=False)
 print("duração:", sf.info("voice48.wav").duration, "s  palavras:", len(W))

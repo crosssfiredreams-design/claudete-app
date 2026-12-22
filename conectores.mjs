@@ -3,12 +3,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { WIN, ambienteClaude, executarClaude, cfgConector } from './sistema.mjs';
 
 const HOME = os.homedir();
 const CONTA_URL = 'https://claude.ai/settings/connectors';
 
-// tipo: 'conta' = conecta com login no claude.ai (Google, Canva…); 'local' = roda no Mac (um clique);
+// tipo: 'conta' = conecta com login no claude.ai (Google, Canva…); 'local' = roda no computador (um clique);
 //       'chave' = grátis, mas pede um token/chave de cadastro; preco: 'gratis' | 'creditos' | 'pago'
 export const CATALOGO = [
   // ---- da conta (login no site, sem instalar nada)
@@ -33,7 +34,7 @@ export const CATALOGO = [
   { id: 'chrome-devtools', nome: 'Chrome DevTools', ic: '🧪', cat: 'Navegador', tipo: 'local', preco: 'gratis', desc: 'Controla o Google Chrome: testar sites, ver erros, medir velocidade.',
     cfg: { type: 'stdio', command: 'npx', args: ['-y', 'chrome-devtools-mcp@latest'] } },
   { id: 'memoria', nome: 'Memória compartilhada', ic: '🧠', cat: 'Cérebro', tipo: 'local', preco: 'gratis', desc: 'Memória em grafo (pessoas, projetos, fatos) num arquivo seu — base para o "cérebro reserva" do app.',
-    cfg: { type: 'stdio', command: 'npx', args: ['-y', '@modelcontextprotocol/server-memory'], env: { MEMORY_FILE_PATH: path.join(HOME, 'Documents/meu-ambiente/estudio/data/memoria-grafo.jsonl') } } },
+    cfg: { type: 'stdio', command: 'npx', args: ['-y', '@modelcontextprotocol/server-memory'], env: { MEMORY_FILE_PATH: path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'memoria-grafo.jsonl') } } },
   { id: 'context7', nome: 'Context7 (documentação)', ic: '📚', cat: 'Programação', tipo: 'local', preco: 'gratis', desc: 'Documentação sempre atualizada de bibliotecas e ferramentas (Remotion, three.js…).',
     cfg: { type: 'stdio', command: 'npx', args: ['-y', '@upstash/context7-mcp'] } },
   { id: 'graficos', nome: 'Gráficos (AntV)', ic: '📈', cat: 'Design', tipo: 'local', preco: 'gratis', desc: 'Gera gráficos bonitos (barras, pizza, mapas, fluxos) como imagem.',
@@ -63,11 +64,9 @@ export function instaladosUser() { return lerClaudeJson().mcpServers || {}; }
 function contasConectadas() { return (lerClaudeJson().claudeAiMcpEverConnected || []).map((n) => n.replace(/^claude\.ai /, '')); }
 
 function rodarClaude(claudeBin, args, timeout = 60000) {
-  const env = { ...process.env };
-  for (const k of Object.keys(env)) if (k === 'CLAUDECODE' || k.startsWith('CLAUDE_CODE_')) delete env[k];
-  delete env.ANTHROPIC_API_KEY; delete env.ANTHROPIC_AUTH_TOKEN;
-  return new Promise((ok) => execFile(claudeBin, args, { cwd: HOME, env, timeout, maxBuffer: 4e6 },
-    (e, out, err) => ok({ ok: !e, saida: String(out || '') + String(err || ''), erro: e?.message })));
+  const env = ambienteClaude();
+  return new Promise((ok) => executarClaude(args, { cwd: HOME, env, timeout, maxBuffer: 4e6 },
+    (e, out, err) => ok({ ok: !e, saida: String(out || '') + String(err || ''), erro: e?.message }), claudeBin));
 }
 
 const preencher = (v, valores) => (typeof v === 'string' ? v.replace(/\{(\w+)\}/g, (_, k) => valores[k] ?? '') : v);
@@ -75,7 +74,7 @@ function montarCfg(cfg, valores) {
   const c = JSON.parse(JSON.stringify(cfg));
   for (const campo of ['env', 'headers']) if (c[campo]) for (const k of Object.keys(c[campo])) c[campo][k] = preencher(c[campo][k], valores);
   if (c.args) c.args = c.args.map((a) => preencher(a, valores));
-  return c;
+  return cfgConector(c);
 }
 const nomeValido = (n) => String(n || '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 
@@ -110,6 +109,9 @@ function doRegistro(s) {
     preco: chaves.length ? '?' : 'gratis', desc: s.description || '', origem: s.name, link: s.repository?.url || s.websiteUrl, chaves, cfg };
 }
 
+const temPrograma = (nome) => [...(process.env.PATH || '').split(path.delimiter), path.join(HOME, '.local', 'bin')].some((d) => d && fs.existsSync(path.join(d.replace(/"/g, ''), WIN ? nome + '.exe' : nome)));
+const SEM_UV = 'este conector precisa do programa gratuito uv. ' + (WIN ? 'Abra o PowerShell e rode: irm https://astral.sh/uv/install.ps1 | iex' : 'Abra o Terminal e rode: curl -LsSf https://astral.sh/uv/install.sh | sh') + ' — depois feche e abra a Claudete e instale de novo.';
+
 // ---------- rotas
 export async function rotaConectores(req, res, url, json, corpo, claudeBin) {
   const p = url.pathname;
@@ -139,6 +141,7 @@ export async function rotaConectores(req, res, url, json, corpo, claudeBin) {
     const valores = b.valores || {};
     const faltando = (item.chaves || []).filter((k) => !String(valores[k.nome] || '').trim());
     if (faltando.length) return json(res, 400, { erro: 'falta preencher: ' + faltando.map((k) => k.nome).join(', ') });
+    if (item.cfg.command === 'uvx' && !temPrograma('uvx')) return json(res, 400, { erro: SEM_UV });
     const nome = nomeValido(item.id);
     await rodarClaude(claudeBin, ['mcp', 'remove', '-s', 'user', nome], 20000); // reinstalar = trocar a config
     const r = await rodarClaude(claudeBin, ['mcp', 'add-json', '-s', 'user', nome, JSON.stringify(montarCfg(item.cfg, valores))]);

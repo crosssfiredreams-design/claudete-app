@@ -16,16 +16,19 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawn, execFileSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
+import { CONFIG_DIR } from '../sistema.mjs';
 import { conectarOpera } from './navegador.mjs';
 import { proximosHorarios } from './youtube.mjs';
 
 const PORTA = 9333;
 // Navegador: Opera GX (o preferido do usuário), numa janela/perfil SEPARADO só da Claudete —
 // assim não mexe nas abas e logins do Opera normal dele. Se não tiver Opera GX, usa o Chrome.
-const PERFIL = path.join(os.homedir(), 'Library/Application Support/Claudete/opera-youtube');
-const CHROME = [process.env.CLAUDETE_NAVEGADOR, '/Applications/Opera GX.app/Contents/MacOS/Opera', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
+const PERFIL = path.join(CONFIG_DIR, 'opera-youtube');
+const CHROME = [process.env.CLAUDETE_NAVEGADOR, '/Applications/Opera GX.app/Contents/MacOS/Opera', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  ...(process.env.LOCALAPPDATA ? ['opera.exe', 'launcher.exe'].map((n) => path.join(process.env.LOCALAPPDATA, 'Programs', 'Opera GX', n)) : []), // Windows
+  ...[process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA].filter(Boolean).map((d) => path.join(d, 'Google', 'Chrome', 'Application', 'chrome.exe'))]
   .find((f) => f && fs.existsSync(f));
-const REGISTRO = path.join(os.homedir(), 'Library/Application Support/Claudete/youtube-agendados.json'); // agenda de todos os lotes
+const REGISTRO = path.join(CONFIG_DIR, 'youtube-agendados.json'); // agenda de todos os lotes
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const mostrarData = (iso) => { const d = new Date(iso); return `${DIAS[d.getDay()]} ${d.toLocaleDateString('pt-BR')} ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`; };
 const dataLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

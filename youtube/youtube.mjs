@@ -19,9 +19,10 @@ import path from 'node:path';
 import os from 'node:os';
 import http from 'node:http';
 import crypto from 'node:crypto';
-import { execFile, execFileSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
+import { CONFIG_DIR, abrirLink } from '../sistema.mjs';
 
-const PASTA = path.join(os.homedir(), 'Library/Application Support/Claudete/google');
+const PASTA = path.join(CONFIG_DIR, 'google');
 const CLIENTE = path.join(PASTA, 'cliente.json');
 const TOKEN = path.join(PASTA, 'token-youtube.json');
 const ESCOPOS = ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly'];
@@ -60,7 +61,7 @@ async function entrar() {
   const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: c.client_id, redirect_uri: redirect, response_type: 'code',
     scope: ESCOPOS.join(' '), access_type: 'offline', prompt: 'consent select_account', code_challenge: desafio, code_challenge_method: 'S256', state: estado });
   console.log('Abrindo o navegador para você escolher o SEU e-mail particular (o dono do canal)…\nSe não abrir, copie este link:\n' + url);
-  execFile('open', [url]);
+  abrirLink(url);
   const code = await new Promise((ok, falha) => {
     const t = setTimeout(() => falha(new Error('tempo esgotado (5 min) esperando a autorização')), 300000);
     srv.on('request', (req, res) => {

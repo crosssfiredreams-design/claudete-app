@@ -1,12 +1,14 @@
 // Vigia da Claudete: roda o server.mjs e o reinicia quando algum .mjs muda —
 // mas só DEPOIS que nenhuma conversa estiver rodando (assim a resposta não é cortada no meio).
 // Se o arquivo novo tiver erro de sintaxe, não reinicia: mantém o servidor antigo e avisa no log.
+import { fileURLToPath } from 'node:url';
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { WIN, encerrar } from './sistema.mjs';
 
-const DIR = path.dirname(new URL(import.meta.url).pathname);
-const URL_BASE = `http://localhost:${process.env.PORT || 4545}`;
+const DIR = path.dirname(fileURLToPath(import.meta.url));
+const URL_BASE = `http://127.0.0.1:${process.env.PORT || 4545}`;
 const PENDENTE = path.join(DIR, 'data', 'atualizacao-pendente.json'); // existe logo depois de uma atualização
 const hora = () => new Date().toLocaleTimeString('pt-BR');
 const log = (m) => console.log(`[vigia ${hora()}] ${m}`);
@@ -21,7 +23,7 @@ async function ocupado() {
   } catch { return false; } // servidor fora do ar = nada rodando
 }
 async function no_ar() {
-  try { await fetch(URL_BASE + '/api/info', { signal: AbortSignal.timeout(1500) }); return true; } catch { return false; }
+  try { await fetch(URL_BASE + '/api/vivo', { signal: AbortSignal.timeout(1500) }); return true; } catch { return false; }
 }
 async function esperarLivre(motivo) {
   let avisou = false;
@@ -33,7 +35,7 @@ async function esperarLivre(motivo) {
 
 let filho = null, parando = false, reiniciando = false, falhasSeguidas = 0;
 function iniciar() {
-  filho = spawn(process.execPath, ['server.mjs'], { cwd: DIR, stdio: 'inherit', env: { ...process.env, CLAUDETE_VIGIA: '1' } });
+  filho = spawn(process.execPath, ['server.mjs'], { cwd: DIR, stdio: 'inherit', windowsHide: true, env: { ...process.env, CLAUDETE_VIGIA: '1' } });
   const inicio = Date.now();
   filho.on('exit', async (cod, sinal) => {
     filho = null;
@@ -58,7 +60,7 @@ function iniciar() {
 async function parar() {
   if (!filho) return;
   const f = filho;
-  await new Promise((r) => { f.once('exit', r); f.kill('SIGTERM'); setTimeout(() => f.kill('SIGKILL'), 4000); });
+  await new Promise((r) => { f.once('exit', r); encerrar(f, 'SIGTERM'); setTimeout(() => f.kill('SIGKILL'), 4000); });
 }
 
 // ---- reinício quando um .mjs muda
@@ -74,7 +76,7 @@ async function reiniciar() {
   const arquivos = [...mudados]; mudados.clear();
   for (const a of arquivos) {
     if (!fs.existsSync(path.join(DIR, a))) continue;
-    try { execFileSync(process.execPath, ['--check', a], { cwd: DIR, stdio: 'pipe' }); }
+    try { execFileSync(process.execPath, ['--check', a], { cwd: DIR, stdio: 'pipe', windowsHide: true }); }
     catch (e) { log(`❌ ${a} tem erro — não reiniciei, o servidor antigo continua:\n${e.stderr}`); return; }
   }
   reiniciando = true;
@@ -89,7 +91,7 @@ for (const s of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(s, async () => { par
 // ---- início: se já houver um servidor antigo (node --watch) no ar, assume o lugar dele sem cortar conversa
 if (await no_ar()) {
   await esperarLivre('trocando o servidor antigo pelo vigia');
-  try { execFileSync('pkill', ['-f', 'node --watch server.mjs']); } catch {}
+  if (!WIN) try { execFileSync('pkill', ['-f', 'node --watch server.mjs']); } catch {}
   for (let i = 0; i < 40 && (await no_ar()); i++) await espera(250);
 }
 log('iniciando o servidor');

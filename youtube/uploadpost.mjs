@@ -14,6 +14,7 @@
 //      "formato": "short" | "longo" (opcional) } ], "categoria": "22", "ia": false }
 // Agenda: shorts/reels (9:16) 1 por dia às 9h; vídeos longos (16:9) toda quarta às 9h (horário de Brasília),
 // pulando dias que já têm vídeo agendado.
+import { CONFIG_DIR } from '../sistema.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -28,7 +29,7 @@ const dataLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 
 function chave() {
   let k = process.env.UPLOAD_POST_API_KEY;
-  if (!k) try { k = JSON.parse(fs.readFileSync(path.join(os.homedir(), 'Library/Application Support/Claudete/chaves.json'), 'utf8')).UPLOAD_POST_API_KEY; } catch {}
+  if (!k) try { k = JSON.parse(fs.readFileSync(path.join(CONFIG_DIR, 'chaves.json'), 'utf8')).UPLOAD_POST_API_KEY; } catch {}
   if (!k) throw new Error('Falta a chave do Upload-Post. Cole em 🔑 APIs → Upload-Post (YouTube) na Claudete.');
   return k;
 }

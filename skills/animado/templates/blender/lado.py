@@ -9,4 +9,4 @@ subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', ORIG, '-i', blend, '-filter
 for p in (blend, lado):
     r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration:stream=width,height', '-of', 'csv=p=0', p], capture_output=True, text=True).stdout.split()
     print(os.path.basename(p), r, '%.1f MB' % (os.path.getsize(p) / 1e6))
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '24', '-i', lado, '-vframes', '1', '-vf', 'scale=1080:960', '/Users/apple/Documents/meu-ambiente/blender-teste/blender/amostra_lado.jpg'])
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '24', '-i', lado, '-vframes', '1', '-vf', 'scale=1080:960', os.path.join(os.path.abspath(os.environ.get('BLENDER_TESTE', 'blender-teste')), 'blender', 'amostra_lado.jpg')])

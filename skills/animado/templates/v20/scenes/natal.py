@@ -1,5 +1,7 @@
 import math, numpy as np, sys
-sys.path.insert(0, '/home/claude/v20'); sys.path.insert(0, '/home/claude/rosa')
+import os, sys
+AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [AQUI, os.path.join(AQUI, *['..'] * 1), os.path.join(AQUI, *['..'] * 2), os.path.join(AQUI, '..', '..', 'planta', 'rosa')]
+import computador
 from kit import ramp, cl, lerp, ss, TAU, pulse
 from wordgl import Engine, catmull, flying
 from langs import font_for
@@ -93,7 +95,7 @@ S = dict(name='natal', file='natal.py', mode='raw', dur=D, phases=PH, code=CODE,
          sfx=[('whoosh', .2, 4.2, .8), ('sparkle', 1, 4, .5), ('sparkle', 7.6, 2.5, .8), ('whoosh', 9.6, 1.2), ('whoosh', 10.2, 1.2), ('bell', 11.05),
               ('whoosh', 13.35, 1.2), ('sparkle', 14.2, 2, 1), ('bell', 14.22), ('bell', 21.15), ('rise', 23.15, 1.8, .8)])
 from PIL import ImageFont
-F_Q = ImageFont.truetype('/usr/share/fonts/truetype/noto/NotoSerif-Italic.ttf', 38)
+F_Q = computador.abrir_fonte('/usr/share/fonts/truetype/noto/NotoSerif-Italic.ttf', 38)
 def quote(d, t):
     qa = ramp(t, 21.2, 21.9) * (1 - ramp(t, 22.95, 23.4))
     if qa <= 0: return

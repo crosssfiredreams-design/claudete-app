@@ -1,3 +1,6 @@
+import os
+AQUI = os.path.dirname(os.path.abspath(__file__))
+os.makedirs(AQUI + '/out', exist_ok=True)
 import numpy as np
 from scipy.signal import butter, sosfilt
 from scipy.io import wavfile
@@ -88,6 +91,6 @@ def finish(x, path):
     x = clp(x, 15000); x /= np.max(np.abs(x)) / .9
     st = np.stack([x, np.roll(x, int(.011 * SR)) * .18 + x * .82], 1)
     wavfile.write(path, SR, (st * 32767).astype(np.int16))
-finish(music * duck + sfx, '/home/claude/rosa/out/audio_musica.wav')
-finish(sfx, '/home/claude/rosa/out/audio_efeitos.wav')
+finish(music * duck + sfx, AQUI + '/out/audio_musica.wav')
+finish(sfx, AQUI + '/out/audio_efeitos.wav')
 print('ok')

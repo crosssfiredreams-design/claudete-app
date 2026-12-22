@@ -1,6 +1,6 @@
 // Lê o texto de uma imagem (print) com o reconhecimento de texto da Apple (Vision), 100% offline.
 // Uso: ler-texto <imagem> [<imagem> ...]   → imprime o texto de cada uma, linha por linha.
-// Compilar (a Claudete faz sozinha na primeira vez): swiftc -O ler-texto.swift -o ler-texto
+// Mudou este arquivo? Rode ferramentas/montar-programas-mac.mjs (o programa vai pronto no pacote).
 import Foundation
 import Vision
 import AppKit

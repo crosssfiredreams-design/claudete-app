@@ -1,10 +1,13 @@
 # Pixel Art /Python #5 - "Rosa de eu te amo" (25 s, loop infinito)
 import sys, os, math, json, subprocess
+import os, sys
+AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [AQUI, os.path.join(AQUI, *['..'] * 1), os.path.join(AQUI, *['..'] * 2)]
+import computador
 import numpy as np, cv2, moderngl
 from PIL import Image, ImageDraw, ImageFont
 from langs import LANGS, font_for
 
-D = '/home/claude/rosa/'; OUT = D + 'out/'; os.makedirs(OUT, exist_ok=True)
+D = AQUI + '/'; OUT = D + 'out/'; os.makedirs(OUT, exist_ok=True)
 W, H, FPS, DUR = 1080, 1920, 30, 25.0
 SCW, SCH, SC_Y = 1048, 1020, 104          # cena (janela)
 BG = np.array([7, 6, 10], np.float32) / 255
@@ -161,7 +164,7 @@ def mats(t):
     return (P @ V).astype('f4'), r, u, pos
 
 # ---------------- GL ----------------
-ctx = moderngl.create_standalone_context(backend='egl')
+ctx = computador.contexto_gl()
 texB = ctx.texture((4096, 4096), 1, np.asarray(Image.open(D + 'texB.png')).tobytes())
 texB.build_mipmaps(); texB.repeat_x = texB.repeat_y = True; texB.anisotropy = 16.0
 texS = ctx.texture((4096, 4096), 1, np.asarray(Image.open(D + 'texS.png')).tobytes())
@@ -357,7 +360,7 @@ INTER_B = '/usr/share/fonts/opentype/inter/Inter-Bold.otf'; INTER_M = '/usr/shar
 INTER_R = '/usr/share/fonts/opentype/inter/Inter-Regular.otf'
 MONO = '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf'
 SERIF_I = '/usr/share/fonts/truetype/noto/NotoSerif-Italic.ttf'
-fI = lambda p, s: ImageFont.truetype(p, s, layout_engine=ImageFont.Layout.RAQM)
+fI = lambda p, s: computador.abrir_fonte(p, s)
 f_tab = fI(INTER_M, 22); f_lab = fI(INTER_M, 19); f_num = fI(INTER_B, 50); f_den = fI(INTER_R, 22)
 f_cap = fI(INTER_B, 44); f_ph = fI(INTER_M, 20); f_ms = fI(MONO, 19); f_code = fI(MONO, 22); f_q = fI(SERIF_I, 38)
 _sf = {}

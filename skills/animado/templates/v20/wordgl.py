@@ -1,14 +1,17 @@
 # Motor das "palavras em 3D": objeto feito de uma palavra em vários idiomas (OpenGL por software)
 import math, json, os, sys
+import os, sys
+AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [AQUI, os.path.join(AQUI, *['..'] * 1), os.path.join(AQUI, '..', 'planta', 'rosa')]
+import computador
 import numpy as np, cv2, moderngl
 from PIL import Image, ImageDraw, ImageFont
-sys.path.insert(0, '/home/claude/rosa'); from langs import font_for
+from langs import font_for
 from kit import SCW, SCH, ramp, lerp, ss, cl, TAU
 
 _fc = {}
 def F(text, size, serif=False):
     k = (font_for(text, serif), size)
-    if k not in _fc: _fc[k] = ImageFont.truetype(k[0], size, layout_engine=ImageFont.Layout.RAQM)
+    if k not in _fc: _fc[k] = computador.abrir_fonte(k[0], size)
     return _fc[k]
 def text_sheet(phr, Wd, Ht, sizes, weights, serif, seed, bright=(160, 255)):
     import random
@@ -34,7 +37,7 @@ def hero_sheets(rows, W_=2400, H_=1800):
 
 class Engine:
     def __init__(self, name, langs, hero_rows):
-        self.dir = f'/home/claude/v20/out/{name}/'; os.makedirs(self.dir, exist_ok=True)
+        self.dir = AQUI + f'/out/{name}/'; os.makedirs(self.dir, exist_ok=True)
         phr = [t for _, t in langs]; self.langs = langs
         if not os.path.exists(self.dir + 'texB.png'):
             B, n = text_sheet(phr, 4096, 4096, [56, 72, 96, 130, 170], [3, 3, 3, 2, 1], True, 4, (170, 255)); B.save(self.dir + 'texB.png')
@@ -45,7 +48,7 @@ class Engine:
             atl.save(self.dir + 'texS.png'); hb, hh = hero_sheets(hero_rows); hb.save(self.dir + 'heroB.png'); hh.save(self.dir + 'heroH.png')
             json.dump({'rects': rects, 'n': n}, open(self.dir + 'meta.json', 'w'))
         self.meta = json.load(open(self.dir + 'meta.json'))
-        self.ctx = ctx = moderngl.create_standalone_context(backend='egl')
+        self.ctx = ctx = computador.contexto_gl()
         def tex(p, rep=True):
             im = Image.open(self.dir + p); tx = ctx.texture(im.size, 1, np.asarray(im).tobytes()); tx.build_mipmaps(); tx.anisotropy = 16.0
             tx.repeat_x = tx.repeat_y = rep; return tx

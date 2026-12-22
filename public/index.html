@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claudete</title>
+<link rel="icon" type="image/png" href="/icone.png">
+<script src="/tema.js"></script>
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/configuracoes.css">
 <link rel="stylesheet" href="/skills.css">
 <link rel="stylesheet" href="/mascote.css">
 <link rel="stylesheet" href="/topo.css">
@@ -20,8 +23,9 @@
     <button id="abrirChaves" title="Colar e testar chaves de API (ElevenLabs, Magnific, OpenAI…)">🔑 APIs</button>
     <button id="abrirLogin" title="Ver se o login do Claude está funcionando e entrar de novo">🔐 Login</button>
     <button id="abrirUso" title="Quanto da assinatura Claude já foi usado (sessão e semana)">📊 Uso</button>
-    <button id="abrirAtualizar" title="Versão da Claudete: enviar atualização (Mac mestre) ou atualizar o app instalado">🔄 Atualizar</button>
+    <button id="abrirAtualizar" title="Versão da Claudete: enviar atualização (computador mestre) ou atualizar o app instalado">🔄 Atualizar</button>
   </nav>
+  <button id="offlineBarra" class="offlineBarra" hidden></button>
   <nav id="lista"></nav>
   <div class="rodape" id="pasta"></div>
 </aside>
@@ -52,7 +56,7 @@
       </label>
       <label>Voz
         <select id="motorVoz">
-          <option value="mac">Mac (nativa)</option>
+          <option value="mac">Do computador (nativa)</option>
           <option value="eleven">ElevenLabs</option>
           <option value="local">🏠 Local (Kokoro, offline)</option>
         </select>
@@ -84,7 +88,7 @@
         <option value="0.8">0.8×</option><option value="1">1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option>
         <option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option>
       </select>
-      <select id="pVoz" title="Voz do Mac"></select>
+      <select id="pVoz" title="Voz do computador"></select>
     </div>
     <div id="statusVoz" class="statusVoz"></div>
     <div id="anexos" class="anexos"></div>
@@ -100,8 +104,10 @@
     <div class="dica">Enter envia · Shift+Enter quebra linha · ⌥ Espaço liga o microfone · arraste ou cole arquivos</div>
   </footer>
 </main>
+<script src="/sistema.js"></script>
 <script src="/traduzir.js"></script>
 <script src="/comandos.js"></script>
+<script src="/ouvir-offline.js"></script>
 <script src="/app.js"></script>
 <script src="/skills.js"></script>
 <script src="/conectores.js"></script>
@@ -109,6 +115,9 @@
 <script src="/login.js"></script>
 <script src="/atualizar.js"></script>
 <script src="/pasta.js"></script>
+<script src="/aviso.js"></script>
+<script src="/offline.js"></script>
+<script src="/configuracoes.js"></script>
 <script src="/mascote.js"></script>
 <script src="/topo.js"></script>
 </body>

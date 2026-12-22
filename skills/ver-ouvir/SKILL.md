@@ -8,8 +8,8 @@ description: Faz o Claude VER e OUVIR referências — vídeo (cortes, quadros, 
 Eu (Claude) leio imagens nativamente com o `Read`. Vídeo e áudio eu NÃO consigo abrir direto — então o
 `ver.py` converte tudo em coisas legíveis: folhas de quadros, espectrograma e transcrição com tempo.
 
-Script: `/Users/apple/Documents/meu-ambiente/ferramentas/ver-ouvir/ver.py`
-Saída padrão: `/Users/apple/Documents/meu-ambiente/analises/<nome>/RELATORIO.md`
+Script: `scripts/ver.py`, na pasta desta skill (use o caminho completo). No Windows rode com `python` em vez de `python3`.
+Saída padrão: `analises/<nome>/RELATORIO.md`, na pasta de trabalho
 
 ## Fluxo (sempre nesta ordem)
 
@@ -48,6 +48,8 @@ Saída padrão: `/Users/apple/Documents/meu-ambiente/analises/<nome>/RELATORIO.m
 
 ## Instalação (uma vez)
 
-- ffmpeg, ffprobe, whisper-cli, yt-dlp: Homebrew (já instalados).
-- Modelo do whisper: `python3 <script> --instalar` (~550 MB em `ferramentas/modelos/`).
-- Este ffmpeg não tem `drawtext`: o tempo dos quadros fica no relatório, não escrito na imagem.
+- **Mac:** `brew install ffmpeg whisper-cpp yt-dlp`.
+- **Windows:** `winget install Gyan.FFmpeg` e `winget install yt-dlp.yt-dlp`; o whisper vem no `--instalar`.
+- Se faltar um programa, o script diz qual e como instalar.
+- Modelo do whisper (os dois sistemas): `python3 <script> --instalar` (~550 MB em `ferramentas/modelos/`).
+- O ffmpeg do Homebrew não tem `drawtext`: o tempo dos quadros fica no relatório, não escrito na imagem.

@@ -1,5 +1,6 @@
 // Ajusta vídeos já enviados: playlist + tags, e salva. Confere depois.
 // node ajustar.mjs <ajustes.json>   ajustes.json = [{ id, titulo, playlist, tags: [..] }]
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
 import { conectarOpera } from './navegador.mjs';
@@ -70,7 +71,7 @@ for (const v of lista) {
     console.log(`${ok ? '✅' : '❌'} ${v.titulo} → playlist: ${pl} · tags (${tg.length}): ${tg.join(', ')}${faltam.length ? ' · FALTAM: ' + faltam.join(', ') : ''}`);
   } catch (e) {
     erros++;
-    await p.screenshot({ path: `/Users/apple/Documents/meu-ambiente/estudio/youtube/erro-ajuste-${v.id}.png` }).catch(() => {});
+    await p.screenshot({ path: fileURLToPath(new URL(`./erro-ajuste-${v.id}.png`, import.meta.url)) }).catch(() => {});
     console.log(`❌ ${v.titulo}: ${e.message.split('\n')[0]}`);
   }
 }

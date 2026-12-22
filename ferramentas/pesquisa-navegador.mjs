@@ -1,10 +1,11 @@
 // 🔎 Pesquisa por um WebKit invisível (igual a um Safari), com perfil próprio que guarda cookies.
 // Pedidos "secos" (fetch) levam desafio de robô do Bing/DuckDuckGo/Google; pelo navegador passa.
 // Fica em ferramentas/ porque o Playwright está instalado aqui.
+import { fileURLToPath } from 'node:url';
 import { webkit } from 'playwright';
 import path from 'node:path';
 
-const PERFIL = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'data', 'navegador-pesquisa');
+const PERFIL = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'navegador-pesquisa');
 const DESAFIO = /captcha|bots use duckduckgo|unusual traffic|tráfego incomum|confirm this search was made by a human|não sou um robô/i;
 
 let fila = Promise.resolve(); // um uso por vez (o perfil não pode ser aberto duas vezes)

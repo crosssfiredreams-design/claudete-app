@@ -2,6 +2,9 @@
 rotor gira a 1/3 do eixo excêntrico, engrenagem 2:3)."""
 import math
 import numpy as np
+import os, sys
+AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [AQUI, os.path.join(AQUI, *['..'] * 1)]
+import computador
 import cairocffi as cairo
 
 R, E = 345.0, 50.0      # raio do rotor (centro -> ápice) e excentricidade

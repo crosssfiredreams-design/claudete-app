@@ -2,13 +2,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { spawn } from 'node:child_process';
+import { mandarPraLixeira, ziparPasta } from './sistema.mjs';
 
 const HOME = os.homedir();
 const PULAR = new Set(['node_modules', '.git', '__pycache__', '.DS_Store', '.venv']);
 
 function frontmatter(txt) {
-  const m = txt.match(/^---\s*\n([\s\S]*?)\n---/);
+  const m = txt.replace(/\r/g, '').match(/^---\s*\n([\s\S]*?)\n---/);
   const o = {};
   if (!m) return o;
   for (const l of m[1].split('\n')) {
@@ -82,7 +82,7 @@ export function listarSkills(workdir) {
 }
 
 // devolve true se a rota foi tratada
-export function rotaSkills(req, res, url, workdir, json) {
+export async function rotaSkills(req, res, url, workdir, json) {
   const p = url.pathname;
   if (!p.startsWith('/api/skills')) return false;
   const lista = listarSkills(workdir);
@@ -101,8 +101,7 @@ export function rotaSkills(req, res, url, workdir, json) {
     const nomeZip = `${(s.plugin ? s.plugin + '-' : '') + s.nome}.zip`.replace(/[^\w.-]+/g, '_');
     res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${nomeZip}"` });
     // zipa a pasta inteira com o nome da skill na raiz (pronto para colar em .claude/skills/)
-    const z = spawn('zip', ['-r', '-q', '-', path.basename(s.dir), '-x', '*/node_modules/*', '*/.git/*', '*/__pycache__/*', '*.DS_Store'],
-      { cwd: path.dirname(s.dir) });
+    const z = ziparPasta(s.dir, ['node_modules', '.git', '__pycache__', '.DS_Store']);
     z.stdout.pipe(res);
     z.on('error', () => res.end());
     return true;
@@ -112,11 +111,9 @@ export function rotaSkills(req, res, url, workdir, json) {
     if (s.origem === 'Conta') { json(res, 400, { erro: 'skill da conta: apague em claude.ai → Settings → Capabilities → Skills' }); return true; }
     const raizes = [path.join(workdir, '.claude', 'skills'), path.join(HOME, '.claude', 'skills')];
     if (!raizes.includes(path.dirname(s.dir))) { json(res, 403, { erro: 'pasta fora das skills' }); return true; }
-    // vai para a Lixeira do Mac (recuperável), nunca apaga de vez
-    const lixeira = path.join(HOME, '.Trash');
-    let destino = path.join(lixeira, path.basename(s.dir));
-    if (fs.existsSync(destino)) destino += ' ' + new Date().toISOString().replace(/[:.]/g, '-');
-    try { fs.renameSync(s.dir, destino); } catch (e) { json(res, 500, { erro: e.message }); return true; }
+    // vai para a Lixeira do computador (recuperável), nunca apaga de vez
+    let destino;
+    try { destino = await mandarPraLixeira(s.dir); } catch (e) { json(res, 500, { erro: e.message }); return true; }
     cache.quando = 0;
     json(res, 200, { ok: true, lixeira: destino });
     return true;

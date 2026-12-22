@@ -59,7 +59,7 @@
         <div class="botoes"><button class="usar">Usar</button><button class="ver">Ver instruções</button>
         <a class="baixar" href="/api/skills/baixar?id=${s.id}" download>⬇ Baixar .zip</a>
         ${s.origem === 'Conta' ? '' : `<button class="mover" title="Mover para ${secaoDe(s) === 'ferramenta' ? nomeSecao.criacao : nomeSecao.ferramenta}">⇄ ${secaoDe(s) === 'ferramenta' ? nomeSecao.criacao : nomeSecao.ferramenta}</button>`}
-        <button class="apagar" title="${s.origem === 'Conta' ? 'Skill da sua conta: se apaga em claude.ai' : 'Mover para a Lixeira do Mac'}">🗑</button>
+        <button class="apagar" title="${s.origem === 'Conta' ? 'Skill da sua conta: se apaga em claude.ai' : 'Mover para a Lixeira'}">🗑</button>
         <span class="pasta" title="${esc(s.pasta)}">${esc(s.pasta)}</span></div>`;
       c.querySelector('.desc').onclick = (e) => e.currentTarget.classList.toggle('aberta');
       c.querySelector('.usar').onclick = () => {
@@ -72,12 +72,12 @@
       };
       c.querySelector('.apagar').onclick = async () => {
         if (s.origem === 'Conta') {
-          alert(`"${s.nome}" vem da sua conta Claude (claude.ai). Se eu apagar só daqui do Mac, ela volta sozinha na próxima sincronização.\n\n`
+          alert(`"${s.nome}" vem da sua conta Claude (claude.ai). Se eu apagar só daqui do computador, ela volta sozinha na próxima sincronização.\n\n`
             + 'Para apagar de vez: claude.ai → Settings → Capabilities → Skills → nos três pontinhos da skill, Delete.\n\n'
             + 'Dica: baixe o .zip antes, se quiser guardar uma cópia.');
           return;
         }
-        if (!confirm(`Apagar a skill "${s.nome}"?\n\nEla vai para a Lixeira do Mac (dá para recuperar de lá).\nPasta: ${s.pasta}`)) return;
+        if (!confirm(`Apagar a skill "${s.nome}"?\n\nEla vai para a Lixeira (dá para recuperar de lá).\nPasta: ${s.pasta}`)) return;
         const r = await fetch('/api/skills/apagar?id=' + s.id, { method: 'POST' });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) return alert('Não consegui apagar: ' + (j.erro || r.status));

@@ -61,14 +61,14 @@
   window.addEventListener('claudete:resposta', () => setTimeout(carregarUso, 3000));
 
   // ================= 🔑 APIs =================
-  const pCh = novoPainel(`<header><h2>🔑 APIs e chaves</h2><span class="usoHora">ficam só neste Mac</span><button class="fecharPainel" title="Fechar (Esc)">✕</button></header>
+  const pCh = novoPainel(`<header><h2>🔑 APIs e chaves</h2><span class="usoHora">ficam só neste computador</span><button class="fecharPainel" title="Fechar (Esc)">✕</button></header>
     <div id="chCorpo" class="listaSkills">Carregando…</div>`);
   async function carregarChaves(aviso) {
     const j = await api('/api/chaves').catch((e) => ({ erro: e.message }));
     const box = $('#chCorpo'); box.innerHTML = '';
     if (aviso) box.append(el('p', 'avisoConta avisoCon', esc(aviso)));
     if (j.erro) return box.append(el('p', 'nada', 'Não consegui listar (' + esc(j.erro) + '). Espere alguns segundos e abra de novo.'));
-    box.append(el('p', 'avisoConta', 'Cole aqui as chaves dos serviços que você usa. Elas ficam guardadas só neste Mac (fora da pasta da Claudete) e nunca vão junto quando a Claudete virar app — cada pessoa coloca as suas. Ao salvar, eu testo se a chave funciona.'));
+    box.append(el('p', 'avisoConta', 'Cole aqui as chaves dos serviços que você usa. Elas ficam guardadas só neste computador (fora da pasta da Claudete) e nunca vão junto quando a Claudete virar app — cada pessoa coloca as suas. Ao salvar, eu testo se a chave funciona.'));
     const grupos = [['Conectadas', (c) => c.tem], ['Disponíveis', (c) => !c.tem]];
     for (const [titulo, filtro] of grupos) {
       const itens = j.lista.filter(filtro); if (!itens.length) continue;
@@ -82,7 +82,7 @@
     const d = el('div', 'skill con' + (c.tem ? ' ligado' : ''));
     d.innerHTML = `<div class="topo"><span class="icCon">${c.ic}</span><b>${esc(c.nome)}</b>${c.gratis ? '<span class="tag preco gratis">tem cota grátis</span>' : ''}
         ${c.env && !c.outraNova ? `<span class="tag">${esc(c.env)}</span>` : ''}
-        <span class="info">${c.tem ? `✅ ${esc(c.mascara)}${c.origem === 'zshrc' ? ' · vem do ~/.zshrc' : ''}` : ''}</span></div>
+        <span class="info">${c.tem ? `✅ ${esc(c.mascara)}${c.origem === 'zshrc' ? (NO_WINDOWS ? ' · vem do Windows' : ' · vem do ~/.zshrc') : ''}` : ''}</span></div>
       <p class="desc">${esc(c.uso || '')}</p><p class="desc resultado" hidden></p>
       <div class="chavesCon" hidden></div><div class="botoes"></div>`;
     const bt = d.querySelector('.botoes'), res = d.querySelector('.resultado');
@@ -103,6 +103,7 @@
           if (j.podeForcar && confirm(j.erro + '\n\nSalvar mesmo assim?')) return salvar(true);
           return mostrar('❌ ' + j.erro, false);
         }
+        dispatchEvent(new Event('claudete:chaves'));
         carregarChaves(`✅ ${c.outraNova ? env : c.nome} conectado${j.teste?.info ? ' — ' + j.teste.info : ''}. Já vale na próxima mensagem.`);
       };
       ok.onclick = () => salvar(false);
@@ -116,7 +117,7 @@
       if (!confirm(`Remover a chave de ${c.nome}?\nO que usa ela para de funcionar até você colocar de novo.`)) return;
       const j = await api('/api/chaves/remover', { method: 'POST', body: { env: c.env } });
       if (j.erro) return mostrar('ℹ️ ' + j.erro, false);
-      carregarChaves('Chave removida.');
+      dispatchEvent(new Event('claudete:chaves')); carregarChaves('Chave removida.');
     });
     if (c.link && !c.outraNova) { const a = el('a', '', '↗ site'); a.href = c.link; a.target = '_blank'; bt.append(a); }
     return d;

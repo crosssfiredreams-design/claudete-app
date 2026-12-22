@@ -1,4 +1,5 @@
 // Abre a edição de um vídeo e mostra playlist, tags e campos. node ver_video.mjs <id>
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { conectarOpera } from './navegador.mjs';
 const id = process.argv[2];
@@ -20,5 +21,5 @@ const info = await p.evaluate(() => {
   };
 });
 console.log(JSON.stringify(info, null, 1));
-await p.screenshot({ path: '/Users/apple/Documents/meu-ambiente/estudio/youtube/video.png', fullPage: false });
+await p.screenshot({ path: fileURLToPath(new URL('./video.png', import.meta.url)), fullPage: false });
 await b.close();
