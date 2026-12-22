@@ -1,0 +1,63 @@
+/* 📱 painel no computador */
+.celPasso { display: flex; gap: 14px; align-items: flex-start; padding: 16px; margin: 10px 0; border: 1px solid var(--borda); border-radius: 14px; background: var(--cartao); }
+.celPasso .num { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--usuario); font-weight: 700; }
+.celPasso.agora { border: 2px solid var(--laranja); }
+.celPasso.agora .num { background: var(--laranja2); color: #fff; }
+.celPasso.feito { padding: 10px 16px; opacity: .75; }
+.celPasso.depois { padding: 10px 16px; opacity: .55; }
+.celPasso b { font-size: 16px; }
+.celPasso p { margin: 4px 0 0; line-height: 1.5; }
+.celPasso .chip { font-size: 15px; padding: 9px 16px; margin: 12px 8px 0 0; }
+.celPasso > div { flex: 1; min-width: 0; }
+.celErro { margin: 10px 0; padding: 12px 14px; border-radius: 12px; border: 1px solid #c9483b; }
+.celQrs { display: flex; gap: 28px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+.celTexto { flex: 1 1 260px; font-size: 16px; }
+.celTexto p { margin: 0 0 10px; }
+.celTexto code { font: 700 24px ui-monospace, Menlo, Consolas, monospace; letter-spacing: 1px; }
+.celTempo { color: var(--suave); margin-top: 10px !important; }
+.celCab h2 { flex: 1; }
+.celQr { width: 250px; }
+.celQr svg { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--borda); }
+.celAparelho { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--borda); }
+.celAparelho > div { flex: 1; }
+.celAparelho small { color: var(--suave); }
+
+/* o que só se mexe no computador some no celular */
+[data-celular] :is(#abrirConectores, #abrirChaves, #abrirLogin, #abrirAtualizar, #abrirPasta, #abrirCelular, .offlineBarra, .dica, .volFala, .configAbas [data-aba="offline"], .configAbas [data-aba="ajuda"], .skill .baixar, .skill .apagar, .skill .mover) { display: none !important; }
+.celInstalar { display: flex; gap: 10px; align-items: center; margin: 8px 12px 0; padding: 10px 14px; border-radius: 12px; background: var(--usuario); font-size: 14px; line-height: 1.4; }
+.celInstalar span { flex: 1; }
+.celInstalar button { border: 0; background: none; font-size: 18px; color: var(--suave); min-width: 40px; min-height: 40px; }
+
+/* tela pequena */
+@media (max-width: 720px) {
+  html, body { height: 100dvh; overflow: hidden; }
+  #lateral { position: fixed; inset: 0 auto 0 0; z-index: 800; width: min(300px, 84vw); box-shadow: 0 0 40px rgba(0,0,0,.3);
+    padding-top: calc(14px + env(safe-area-inset-top)); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  body.semLateral #lateral { margin-left: -340px; visibility: hidden; }
+  body:not(.semLateral) main::after { content: ""; position: fixed; inset: 0; z-index: 700; background: rgba(0,0,0,.4); }
+  main { width: 100%; }
+  main > header { padding: calc(8px + env(safe-area-inset-top)) 12px 8px; gap: 8px; }
+  main > header:not(.recolhido) .controles { max-height: 340px; }
+  #menu, #seta { width: 44px; height: 44px; }
+  #menu { font-size: 22px; }
+  #mensagens { padding: 16px 14px 96px; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+  footer { padding: 0 10px calc(10px + env(safe-area-inset-bottom)); }
+  .caixa { padding: 8px; flex-wrap: wrap; justify-content: space-between; }
+  #entrada { order: -1; flex: 1 0 100%; padding: 6px 8px; max-height: 30dvh; font-size: max(16px, calc(15px * var(--letra, 1))); } /* menos de 16px, o iPhone dá zoom sozinho */
+  #busca, .painel input, .painel select, .painel textarea { font-size: 16px; }
+  .redondo { width: 44px; height: 44px; font-size: 18px; }
+  .item { padding: 11px 10px; }
+  .item .del { opacity: 1; min-width: 32px; }
+  .atalhos button { padding: 11px 10px; font-size: 16px; }
+  .controles select, .chip { font-size: 14px; padding: 8px 10px; }
+  .meta button { font-size: 13px; padding: 8px 4px; }
+  .meta button.ouvirMsg { padding: 7px 14px; }
+  .corpo table { display: block; overflow-x: auto; }
+  .msg { overflow-wrap: anywhere; }
+  .painel .caixaPainel, .configTela .caixaPainel { width: 100vw; height: 100dvh; max-height: none; border-radius: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  .fecharPainel { min-width: 44px; min-height: 44px; }
+  .caixaPainel header { flex-wrap: wrap; }
+  .secoes { grid-template-columns: 1fr; }
+  .vazio { margin-top: 10vh; }
+}
+@media (hover: none) { .corpo pre .copiar { opacity: 1; } }

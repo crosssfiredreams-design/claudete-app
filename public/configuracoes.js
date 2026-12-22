@@ -4,7 +4,7 @@
   const TEMAS = [
     { id: 'claro', nome: 'Claro', info: 'Fundo branco' },
     { id: 'escuro', nome: 'Escuro', info: 'Fundo preto' },
-    { id: 'auto', nome: 'Automático', info: 'Igual ao computador' },
+    { id: 'auto', nome: 'Automático', info: 'Igual ao aparelho' },
   ];
   function grupoTema() {
     const g = el('div', 'temas'); g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-label', 'Tema');

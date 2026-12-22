@@ -5,16 +5,18 @@
 #mascote[hidden] { display: none; }
 #mascote .m-salto, #mascote .m-vira, #mascote .m-boneco, #mascote .m-cima { position: absolute; left: 0; bottom: 0; width: 82px; height: 70px; }
 #mascote .m-vira { transition: transform .18s; transform-origin: 41px 100%; }
-#mascote .m-boneco { pointer-events: auto; cursor: pointer; transform-origin: 50% 100%; }
+#mascote .m-boneco { pointer-events: auto; cursor: grab; transform-origin: 50% 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#mascote .m-salto { transform: rotate(var(--giro, 0deg)); transform-origin: 50% 60%; }
 #mascote .m-cima { transition: transform .4s; transform-origin: 50% 100%; }
 
 /* corpo, orelhas e pernas (proporções da imagem de referência) */
-#mascote .m-corpo { position: absolute; left: 7px; bottom: 17px; width: 68px; height: 48px; border-radius: 3px;
+#mascote .m-corpo { position: absolute; --p: var(--peso, 0); left: calc(7px - 10px * var(--p)); bottom: calc(17px - 7px * var(--p)); width: calc(68px + 20px * var(--p)); height: calc(48px + 7px * var(--p));
+  border-radius: calc(3px + 9px * var(--p)) calc(3px + 9px * var(--p)) calc(3px + 23px * var(--p)) calc(3px + 23px * var(--p)); transition: left .4s, bottom .4s, width .4s, height .4s, border-radius .4s;
   background: linear-gradient(#f0904f, #e47d3a);
   box-shadow: inset -6px 0 0 rgba(0,0,0,.13), inset 0 3px 0 rgba(255,255,255,.2), inset 0 -3px 0 rgba(0,0,0,.08), 0 1px 0 rgba(0,0,0,.05); }
 #mascote .m-orelha { position: absolute; bottom: 33px; width: 7px; height: 16px; background: #e8823e; border-radius: 2px; transition: transform .25s; }
-#mascote .m-orelha.e { left: 0; box-shadow: inset 0 3px 0 rgba(255,255,255,.18); }
-#mascote .m-orelha.d { right: 0; background: #c96a2c; }
+#mascote .m-orelha.e { left: calc(-10px * var(--peso, 0)); box-shadow: inset 0 3px 0 rgba(255,255,255,.18); }
+#mascote .m-orelha.d { right: calc(-10px * var(--peso, 0)); background: #c96a2c; }
 #mascote .m-perna { position: absolute; bottom: 0; width: 7px; height: 19px; background: #e07836; border-radius: 0 0 2px 2px;
   box-shadow: inset -2px 0 0 rgba(0,0,0,.15); transform-origin: 50% 100%; transition: transform .3s; }
 #mascote .m-perna.p1 { left: 14px; } #mascote .m-perna.p2 { left: 27px; width: 8px; }
@@ -23,7 +25,7 @@
   background: radial-gradient(rgba(0,0,0,.22), transparent 70%); transition: transform .3s; }
 
 /* rosto */
-#mascote .m-rosto { position: absolute; inset: 0; transition: transform .35s; transform: translate(var(--olhar, 0px), var(--olharY, 0px)); }
+#mascote .m-rosto { position: absolute; inset: 0 0 0 calc(10px * var(--peso, 0)); transition: transform .35s; transform: translate(var(--olhar, 0px), var(--olharY, 0px)); }
 #mascote .m-olho { position: absolute; top: 16px; width: 8px; height: 8px; background: #1b1a19; border-radius: 1px; transition: height .08s, top .08s; }
 #mascote .m-olho.e { left: 6px; } #mascote .m-olho.d { left: 47px; }
 #mascote .m-olho::before, #mascote .m-olho::after { content: ''; position: absolute; display: none; left: -1px; top: 3px; width: 10px; height: 2.5px; background: #1b1a19; }
@@ -33,15 +35,22 @@
 #mascote .m-gota { position: absolute; right: 2px; top: 3px; width: 6px; height: 8px; display: none;
   background: #8fd3ff; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; }
 
+/* barriga de chocolate (--peso: 0 = magro, 1 = barrigudo) e bochechas de contente */
+#mascote .m-barriga { position: absolute; left: 14%; right: 14%; bottom: calc(-4px * var(--peso, 0)); height: calc(24px * var(--peso, 0)); border-radius: 50%; opacity: calc(var(--peso, 0) * 1.6);
+  background: radial-gradient(ellipse at 50% 35%, #ffc795, #f3a062 75%); transition: height .4s, bottom .4s, opacity .4s; }
+#mascote .m-bochecha { position: absolute; top: 26px; width: 9px; height: 5px; border-radius: 50%; background: #ff7d6e; opacity: 0; transition: opacity .4s; }
+#mascote .m-bochecha.e { left: 3px; } #mascote .m-bochecha.d { left: 49px; }
+#mascote.contente .m-bochecha, #mascote.carinho .m-bochecha { opacity: .75; }
+
 /* piscar */
 #mascote.pisca .m-olho { height: 1.5px; top: 20px; }
 
 /* balão de fala e efeitos em cima da cabeça (fora do espelhamento, para o texto não ficar ao contrário) */
-#mascote .m-balao { position: absolute; bottom: calc(74px * var(--tam) + 4px); left: 41px; transform: translateX(-50%) scale(.6); opacity: 0;
+#mascote .m-balao { position: absolute; bottom: calc(74px * var(--tam) + 4px); left: calc(41px + var(--desvio, 0px)); transform: translateX(-50%) scale(.6); opacity: 0;
   background: var(--cartao); color: var(--texto); border: 1px solid var(--borda); border-radius: 10px; padding: 3px 9px;
   font-size: 12px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.08); transition: opacity .2s, transform .2s; pointer-events: none; }
 #mascote .m-balao.on { opacity: 1; transform: translateX(-50%) scale(1); }
-#mascote .m-balao::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; margin-left: -4px;
+#mascote .m-balao::after { content: ''; position: absolute; left: clamp(10px, calc(50% - var(--desvio, 0px)), calc(100% - 10px)); bottom: -5px; width: 8px; height: 8px; margin-left: -4px;
   background: var(--cartao); border-right: 1px solid var(--borda); border-bottom: 1px solid var(--borda); transform: rotate(45deg); }
 #mascote .m-extra { position: absolute; bottom: calc(64px * var(--tam)); left: calc(41px + 19px * var(--tam)); font-size: calc(15px * var(--tam) + 3px); pointer-events: none; }
 #mascote .m-extra span { display: inline-block; }
@@ -122,6 +131,79 @@
 /* olhando você digitar */
 #mascote.olhando .m-olho { height: 9px; top: 15px; }
 #mascote.olhando .m-rosto { --olharY: 1px; }
+
+/* na mão: assustado, balançando as pernas e os braços */
+#mascote.arrastado, #mascote.caindo { z-index: 60; }
+#mascote.arrastado .m-boneco { cursor: grabbing; }
+#mascote.arrastado .m-sombra, #mascote.caindo .m-sombra { opacity: 0; }
+#mascote.arrastado .m-perna { height: 23px; bottom: -4px; transform-origin: 50% 0; animation: m-chuta .24s infinite alternate ease-in-out; }
+#mascote.arrastado .m-perna.p2, #mascote.arrastado .m-perna.p4 { animation-delay: -.24s; }
+#mascote.arrastado .m-orelha, #mascote.caindo .m-orelha { animation: m-digita .13s infinite alternate; }
+#mascote.arrastado .m-sobr { display: block; }
+#mascote.arrastado .m-boca { width: 14px; left: 25px; height: 7px; top: 31px; border-radius: 3px; animation: m-fala .2s infinite alternate; }
+@keyframes m-chuta { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+#mascote.caindo .m-olho { height: 11px; top: 14px; }
+#mascote.caindo .m-boca { width: 14px; left: 25px; height: 12px; top: 29px; border-radius: 50%; }
+#mascote.caindo .m-perna { transform: rotate(14deg); transform-origin: 50% 0; }
+
+/* bateu no chão: achata, fica um instante amassado e volta como mola */
+#mascote.amassado .m-boneco { animation: m-amassa 1.5s both; }
+#mascote.amassado .m-olho { background: transparent; }
+#mascote.amassado .m-olho::before, #mascote.amassado .m-olho::after { display: block; }
+#mascote.amassado .m-olho::before { transform: rotate(45deg); } #mascote.amassado .m-olho::after { transform: rotate(-45deg); }
+#mascote.amassado .m-extra span { animation: m-poeira .6s both ease-out; }
+@keyframes m-amassa {
+  0% { transform: scale(.94, 1.08); animation-timing-function: ease-in; }
+  6%, 46% { transform: scale(var(--ax, 1.5), var(--ay, .2)); animation-timing-function: ease-out; }
+  60% { transform: scale(.84, 1.2); } 71% { transform: scale(1.12, .87); } 81% { transform: scale(.95, 1.06); } 90% { transform: scale(1.03, .97); } 100% { transform: none; } }
+@keyframes m-poeira { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+
+/* contente (comeu chocolate): sorri enquanto passeia; com o mouse em cima, gosta do carinho */
+#mascote.contente.livre .m-boca { height: 6px; top: 31px; border-radius: 0 0 8px 8px; }
+#mascote.carinho .m-olho { background: transparent; width: 7px; height: 7px; top: 18px; border-top: 3px solid #1b1a19; border-left: 3px solid #1b1a19; border-radius: 0; transform: rotate(45deg); }
+#mascote.carinho .m-boca { width: 18px; left: 23px; height: 7px; top: 30px; border-radius: 0 0 9px 9px; }
+#mascote.carinho .m-extra span { animation: m-brilho .8s infinite alternate; }
+
+/* querendo o chocolate que está na sua mão; bocao = o pedaço está perto da boca */
+#mascote.querendo .m-olho { height: 10px; top: 14px; }
+#mascote.querendo .m-boca { width: 12px; left: 26px; height: 7px; top: 30px; border-radius: 2px 2px 6px 6px; }
+#mascote.querendo .m-orelha { animation: m-digita .2s infinite alternate; }
+#mascote.querendo.bocao .m-boca { width: 20px; left: 22px; height: 15px; top: 27px; border-radius: 4px 4px 10px 10px; }
+#mascote.comendo .m-olho { height: 3px; top: 19px; }
+#mascote.comendo .m-boca { background: #5b3219; animation: m-mastiga .2s infinite alternate; }
+@keyframes m-mastiga { from { width: 10px; left: 27px; height: 3px; top: 32px; } to { width: 17px; left: 23px; height: 8px; top: 30px; border-radius: 4px; } }
+
+/* barrinha de chocolate no canto da caixa de texto e o pedacinho na mão */
+#chocolate { position: absolute; right: 12px; bottom: 100%; width: 32px; height: 42px; padding: 0; border: 0; background: none; z-index: 4; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#chocolate[hidden], footer:has(#player:not([hidden])) #chocolate { display: none; } /* não cobre os botões da leitura em voz alta */
+#chocolate::before { content: ''; position: absolute; inset: -6px -8px 0; }
+#chocolate .c-barra { position: absolute; left: 4px; bottom: 0; width: 24px; height: 38px; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 8px; transform: rotate(4deg); transform-origin: 50% 100%; transition: transform .15s; }
+#chocolate:hover .c-barra { transform: rotate(-3deg) translateY(-2px); }
+#chocolate:focus-visible { outline: 2px solid var(--laranja); border-radius: 6px; }
+#chocolate i, .pedacoChocolate { background: #6b3d20; box-shadow: inset 1px 1px 0 #96602f, inset -1px -1px 0 #46250f; border-radius: 1.5px; }
+#chocolate i.foi { visibility: hidden; }
+#chocolate b { position: absolute; left: -1px; right: -1px; bottom: 0; height: 17px; border-radius: 1px 1px 2px 2px; background: linear-gradient(#e9e4da 0 3px, #c43d3d 3px 8px, #f4c95d 8px 11px, #c43d3d 11px); box-shadow: inset -3px 0 0 rgba(0,0,0,.14); }
+#chocolate.nova .c-barra { animation: c-nova .4s ease-out; }
+@keyframes c-nova { from { transform: translateY(12px) scale(.3); opacity: 0; } 70% { transform: translateY(-3px) scale(1.1); opacity: 1; } }
+.pedacoChocolate { position: fixed; left: -8px; top: -7px; width: 16px; height: 13px; z-index: 70; pointer-events: none; will-change: transform; }
+
+/* 👹 segredo dos 50 cliques: vai ficando vermelho (--furia de 0 a 1); a cena em si fica em monstro/monstro.js */
+#mascote.furia .m-corpo, #mascote.furia .m-orelha, #mascote.furia .m-perna { filter: hue-rotate(calc(-22deg * var(--furia, 0))) saturate(calc(1 + .9 * var(--furia, 0))) brightness(calc(1 - .18 * var(--furia, 0))); }
+#mascote.furia .m-olho { background: #c4140a; box-shadow: 0 0 calc(9px * var(--furia, 0)) #ff2a10; }
+#mascote.furia .m-olho::before, #mascote.furia .m-olho::after { display: none; }
+#mascote.furia .m-sobr { display: block; }
+#mascote.furia .m-boneco { animation: m-treme .09s infinite; }
+#mascote.cena { z-index: 100001; }
+#mascote.cena.furia .m-salto { animation: m-apaga .9s forwards; } /* no apagão ele vira vulto antes de crescer */
+@keyframes m-apaga { to { filter: brightness(0); } }
+#mascote.assobiando .m-boca { width: 7px; left: 29px; height: 7px; top: 31px; border-radius: 50%; }
+#mascote.assobiando .m-rosto { --olharY: -2px; }
+#mascote.assobiando .m-extra span { font-size: 15px; color: var(--suave); opacity: 0; animation: m-zz 1.8s infinite; }
+#mascote.assobiando .m-extra span:nth-child(2) { animation-delay: .9s; }
+#monstro { position: fixed; inset: 0; z-index: 100000; background: #000; transition: opacity .35s; cursor: default; }
+#monstro.saindo { opacity: 0 !important; }
+#monstro canvas { display: block; width: 100%; height: 100%; }
+#monstro button { position: absolute; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom)); border: 1px solid rgba(255,255,255,.3); background: rgba(0,0,0,.45); color: rgba(255,255,255,.8); border-radius: 999px; padding: 5px 12px; font-size: 12px; cursor: pointer; }
 
 /* pulo (clique, comemoração) */
 #mascote .m-salto.pula { animation: m-pulo .5s ease-out; }

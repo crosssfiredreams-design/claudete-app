@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claudete</title>
+<link rel="icon" type="image/png" href="/icone.png">
+<link rel="apple-touch-icon" href="/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  :root { --fundo: #faf9f5; --texto: #2b2a27; --suave: #75726b; --borda: #d9d5c9; --cartao: #fff; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --fundo: #262624; --texto: #ece9e1; --suave: #a19d94; --borda: #4a4946; --cartao: #30302e; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--fundo); color: var(--texto); font: 17px/1.5 -apple-system, system-ui, sans-serif; text-align: center; }
+  main { width: min(340px, 100%); }
+  img { width: 96px; border-radius: 22px; }
+  h1 { font-size: 24px; margin: 18px 0 6px; }
+  p { margin: 0 0 18px; color: var(--suave); }
+  input, button { width: 100%; font: inherit; border-radius: 14px; padding: 14px; }
+  input { font: 600 24px ui-monospace, Menlo, monospace; letter-spacing: 2px; text-align: center; text-transform: uppercase; border: 1px solid var(--borda); background: var(--cartao); color: var(--texto); }
+  button { margin-top: 12px; border: 0; background: #c4623f; color: #fff; font-weight: 600; }
+  button:disabled { opacity: .6; }
+  #res { min-height: 26px; margin-top: 14px; color: #c9483b; }
+</style>
+</head>
+<body>
+<main>
+  <img src="/icone-180.png" alt="">
+  <h1 id="titulo">Conectando…</h1>
+  <p id="texto">Só um instante.</p>
+  <form id="f" hidden>
+    <input id="c" placeholder="XXXX-XXXX" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código">
+    <button>Conectar</button>
+  </form>
+  <p id="res" role="status"></p>
+</main>
+<script>
+  const $ = (i) => document.getElementById(i);
+  const pedir = (corpo) => fetch('/api/celular/entrar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+  function pedirCodigo(aviso) {
+    $('titulo').textContent = 'Conectar este celular';
+    $('texto').textContent = 'No computador, abra a Claudete, clique em 📱 Celular e depois em Conectar um celular. Digite aqui o código que aparece embaixo do QR code.';
+    $('f').hidden = false; $('res').textContent = aviso || '';
+  }
+  async function tentar(corpo, calado) {
+    try {
+      const r = await pedir(corpo);
+      if (r.ok) return location.replace('/');
+      pedirCodigo(calado ? '' : (await r.json()).erro);
+    } catch { pedirCodigo('Não consegui falar com o computador. Veja se ele está ligado e se o Tailscale está ligado nos dois.'); }
+  }
+  $('c').oninput = (e) => { const t = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); e.target.value = t.length > 4 ? t.slice(0, 4) + '-' + t.slice(4) : t; };
+  $('f').onsubmit = async (e) => { e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true; await tentar({ codigo: $('c').value }); b.disabled = false; };
+  const c = new URLSearchParams(location.hash.slice(1)).get('c'), i = new URLSearchParams(location.search).get('i');
+  history.replaceState(null, '', '/entrar'); // o código não fica no histórico
+  if (c) tentar({ codigo: c }); else if (i) tentar({ instalar: i }, true); else pedirCodigo();
+</script>
+</body>
+</html>

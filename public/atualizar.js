@@ -52,7 +52,7 @@
 
   function montarMestre(box, j) {
     const c = el('div', 'skill');
-    c.innerHTML = `<div class="topo"><b>📤 Enviar atualização</b><span class="info">${j.mudancasLocais ? `${j.mudancasLocais} arquivo(s) mudaram desde o último envio` : 'nada mudou desde o último envio'}</span></div>
+    c.innerHTML = `<div class="topo"><b>📤 Enviar atualização</b><span class="info">${j.rascunho?.novidades?.length ? `🆕 ${j.rascunho.novidades.length} novidade(s) para enviar` : j.mudancasLocais ? 'tem mudança ainda sem anotação' : 'nada novo para enviar'}</span></div>
       <p class="desc" style="-webkit-line-clamp:unset">Manda a Claudete deste Mac para o GitHub privado. Os apps instalados (Windows/outro Mac) recebem quando clicarem em <b>🔄 Atualizar</b>. Antes de enviar eu confiro se o código não tem erro e se não tem nenhuma chave no meio.</p>
       <div class="acoesLogin"><label>Tamanho da mudança:
         <select id="atuTipo"><option value="pequena">pequena (ajuste/correção)</option><option value="media">média (coisa nova)</option><option value="grande">grande (mudou muito)</option></select></label></div>

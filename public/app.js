@@ -391,7 +391,7 @@ function modoEnviando(on) {
 $('#enviar').onclick = () => (enviando ? (pediuParar = true, api(`/api/conversas/${atual.id}/parar`, { method: 'POST' })) : enviar());
 const ajustar = () => { const t = $('#entrada'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
 $('#entrada').oninput = ajustar;
-$('#entrada').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviar(); } };
+$('#entrada').onkeydown = (e) => { if (e.key === 'Enter' && !NO_CELULAR && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviar(); } };
 
 // ---------- voz: ouvir (reconhecimento do sistema) ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -449,16 +449,17 @@ let ultimoDitado = '';
 let preparandoMic = false;
 // ditado do navegador; sem ele (ou sem internet, quando ele depende dela), o que a pessoa baixou em ⚙️ Configurações
 let ditadoCaiu = false;
-const qualDitado = () => (info.ouvirOffline && navigator.mediaDevices?.getUserMedia && (!SR || ditadoCaiu || (NO_WINDOWS && !navigator.onLine)) ? DitadoOffline : SR);
+const qualDitado = () => (info.ouvirOffline && navigator.mediaDevices?.getUserMedia && (!SR || NO_CELULAR || ditadoCaiu || (NO_WINDOWS && !navigator.onLine)) ? DitadoOffline : SR);
 function ouvir() {
   const Ditado = qualDitado();
   if (rec && Ditado && !ouvindo && !(rec instanceof Ditado)) rec = Ditado === DitadoOffline ? new DitadoOffline() : null;
+  if (!Ditado && NO_CELULAR) { $('#entrada').focus(); status('🎤 Toque no microfone do teclado do celular e fale. Para o botão 🎤 funcionar aqui, baixe no computador: ⚙️ Configurações → Sem internet.'); return; }
   if (!Ditado) { // sem o reconhecimento do navegador, o ditado do próprio sistema escreve na caixa
     $('#entrada').focus(); status('🎤 Este navegador não tem ditado. Use o do computador: ' + (NO_WINDOWS ? 'aperte Windows + H' : 'aperte a tecla do microfone (F5)') + ' e fale. Ou abra a Claudete no ' + NAVEGADOR + '.'); return;
   }
   if (ouvindo || enviando || preparandoMic) return;
   if (rec?.ocupado?.()) { preparandoMic = true; rec.esperar().then(() => { preparandoMic = false; ouvir(); }); return; } // ainda escrevendo a frase anterior
-  if (!rec) { preparandoMic = true; liberarMic().then(() => { preparandoMic = false; rec = new Ditado(); ouvir(); }); return; }
+  if (!rec) { preparandoMic = true; (NO_CELULAR ? Promise.resolve() : liberarMic()).then(() => { preparandoMic = false; rec = new Ditado(); ouvir(); }); return; }
   // reaproveita o mesmo reconhecedor: criar um novo a cada clique faz o Safari pedir permissão de novo
   rec.lang = 'pt-BR'; rec.continuous = true; rec.interimResults = true;
   // baseTexto = o que já está na caixa; corte = a partir de qual resultado (e de qual pedaço dele) a fala é nova
@@ -590,7 +591,7 @@ function ouvir() {
       ditadoCaiu = true;
       if (qualDitado() === DitadoOffline) { try { rec.abort?.(); } catch {} rec.onend = rec.onresult = null; ouvindo = false; rec = new DitadoOffline(); return ouvir(); }
     }
-    const ajuda = (NO_WINDOWS ? AJUDA_MIC_WINDOWS : {
+    const ajuda = (NO_CELULAR ? AJUDA_MIC_CELULAR : NO_WINDOWS ? AJUDA_MIC_WINDOWS : {
       'not-allowed': 'o Safari bloqueou o microfone. Vá em Safari → Settings → Websites → Microphone e escolha "Allow" para localhost. Depois recarregue a página.',
       'service-not-allowed': 'o Ditado do Mac está desligado. Ligue em System Settings → Keyboard → Dictation, depois recarregue a página.',
       'audio-capture': 'nenhum microfone encontrado. Confira em System Settings → Sound → Input.',
@@ -715,7 +716,7 @@ function tocarItem(t) {
   if (usaEleven()) {
     pedirEleven(t).then((url) => {
       if (g !== geracaoFala) return;
-      audioEl = new Audio(url); audioEl.playbackRate = vel(); audioEl.volume = vol(); audioEl.onended = seguir;
+      audioEl = novoAudio(url); audioEl.playbackRate = vel(); audioEl.volume = vol(); audioEl.onended = seguir;
       audioEl.play().catch((e) => { status('Não consegui tocar o áudio: ' + ptErro(e.message)); });
       if (filaFala[0]) pedirEleven(filaFala[0]).catch(() => {}); // já prepara a próxima
     }, (e) => {
@@ -837,6 +838,6 @@ addEventListener('claudete:chaves', () => verFerramentas().catch(() => {}));
   await verFerramentas();
   $('#pasta').textContent = '📁 ' + (info.workdir || 'pasta ainda não escolhida');
   await carregarLista();
-  if (location.hash.length > 1) abrir(location.hash.slice(1)); else $('#entrada').focus();
+  if (location.hash.length > 1) abrir(location.hash.slice(1)); else if (!NO_CELULAR) $('#entrada').focus();
   speechSynthesis.getVoices();
 })();

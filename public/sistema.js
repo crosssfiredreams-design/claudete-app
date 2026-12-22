@@ -14,3 +14,25 @@ if (NO_WINDOWS) { // atalhos escritos na página: ⌥ Espaço no Mac = Ctrl + Es
   document.querySelectorAll('[title]').forEach((e) => { e.title = trocar(e.title); });
   document.querySelectorAll('.dica').forEach((e) => { e.textContent = trocar(e.textContent); });
 }
+
+// ---------- 📱 aberta no celular (quem marca window.CELULAR é o celular.mjs) ----------
+const NO_CELULAR = !!window.CELULAR;
+const AJUDA_MIC_CELULAR = {
+  'not-allowed': 'o celular bloqueou o microfone. Feche a Claudete, abra de novo e toque em Permitir quando ele perguntar.',
+  'audio-capture': 'não consegui usar o microfone do celular.',
+  'network': 'o ditado precisa de internet. Confira a conexão.',
+};
+let audioCelular = null;
+// no celular só toca sozinho o som que já tocou uma vez depois de um toque: usa sempre o mesmo tocador
+function novoAudio(url) { if (!audioCelular) return new Audio(url); audioCelular.pause(); audioCelular.src = url; return audioCelular; }
+if (NO_CELULAR) {
+  addEventListener('touchend', () => {
+    const v = new DataView(new ArrayBuffer(844)), t = (i, s) => [...s].forEach((c, k) => v.setUint8(i + k, c.charCodeAt(0))); // 0,1 s de silêncio
+    t(0, 'RIFF'); v.setUint32(4, 836, true); t(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); t(36, 'data'); v.setUint32(40, 800, true);
+    for (let i = 44; i < 844; i++) v.setUint8(i, 128);
+    audioCelular = new Audio(URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' }))); audioCelular.play().catch(() => {});
+    if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(' '));
+  }, { once: true, capture: true });
+  const buscar = window.fetch.bind(window); // desconectado no computador: volta para a tela de entrar
+  window.fetch = async (...a) => { const r = await buscar(...a); if (r.status === 401 && String(a[0]).startsWith('/api/')) location.replace('/entrar'); return r; };
+}

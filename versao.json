@@ -1,10 +1,21 @@
 {
-  "versao": "2.0.1",
-  "data": "21/12/2026, 23:56:33",
+  "versao": "2.1.0",
+  "data": "22/12/2026, 03:00:47",
   "novidades": [
-    "No Windows, a Claudete fixada na barra de tarefas fica com o ícone do mascote, em vez do ícone do Edge"
+    "📱 Celular: use a Claudete deste computador pelo iPhone ou Android. Clique em 📱 Celular na lateral e siga os passos até o QR code",
+    "🟧 Mascote: agora dá para clicar, segurar e arrastar ele pela tela; quando solta, ele cai, se amassa no chão e volta ao normal. Também ganhou mais falas e fica cada vez mais irritado se você insistir",
+    "🍫 Chocolate para o mascote: tem uma barrinha no canto da caixa de texto. Clique nela ou arraste um pedacinho até ele. Quanto mais come, mais feliz fica (e mais barrigudo!); em uns 5 minutos ele volta a ser magrinho",
+    "🤫 O mascote agora esconde um segredo… dizem que é melhor não insistir demais em cutucar ele",
+    "🤾 Agora dá para jogar o mascote para cima: ele sobe com o embalo, perde força e só depois cai."
   ],
   "historico": [
+    {
+      "versao": "2.0.1",
+      "data": "21/12/2026, 23:56:33",
+      "novidades": [
+        "No Windows, a Claudete fixada na barra de tarefas fica com o ícone do mascote, em vez do ícone do Edge"
+      ]
+    },
     {
       "versao": "2.0.0",
       "data": "21/12/2026, 23:46:40",

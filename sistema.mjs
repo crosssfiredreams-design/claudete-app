@@ -194,3 +194,44 @@ export const cfgConector = (c) => (WIN && c.command === 'npx' ? { ...c, command:
 
 // frase de ajuda pra ligar o Ollama
 export const LIGAR_OLLAMA = WIN ? 'Abra o Ollama pelo menu Iniciar, ou baixe as ferramentas em ⚙️ Configurações → Sem internet.' : 'Abra o programa Ollama, ou baixe as ferramentas em ⚙️ Configurações → Sem internet.';
+
+// ---------- 📱 Tailscale: a ligação particular entre o computador e o celular (usado pelo celular.mjs) ----------
+const LUGARES_TS = MAC ? ['/Applications/Tailscale.app/Contents/MacOS/Tailscale', '/usr/local/bin/tailscale', '/opt/homebrew/bin/tailscale']
+  : WIN ? [path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Tailscale', 'tailscale.exe')] : ['/usr/bin/tailscale'];
+export const programaTailscale = () => (process.env.TAILSCALE_BIN ? process.env.TAILSCALE_BIN : LUGARES_TS.find((f) => fs.existsSync(f)) || null); // variável só nos testes
+export const rodarTailscale = (args, opcoes = {}) => spawn(programaTailscale(), args, { windowsHide: true, ...opcoes, env: { ...process.env, TAILSCALE_BE_CLI: '1' } }); // no Mac, sem isto ele abre a janela em vez de obedecer
+export function abrirTailscale() {
+  if (process.env.TAILSCALE_BIN) return;
+  const p = MAC ? spawn('open', ['-a', 'Tailscale'], { stdio: 'ignore' }) : WIN ? spawn(path.join(path.dirname(programaTailscale()), 'tailscale-ipn.exe'), [], { detached: true, stdio: 'ignore' }) : null;
+  p?.on('error', () => {}); p?.unref?.();
+}
+export const SITE_TAILSCALE = 'https://tailscale.com/download';
+// baixa do site oficial, confere a assinatura do fabricante e abre o instalador (quem clica e autoriza é a pessoa)
+export async function instalarTailscale() {
+  if (!MAC && !WIN) throw new Error('instale pelo site do Tailscale');
+  const r = await fetch('https://pkgs.tailscale.com/stable/' + (MAC ? 'Tailscale-latest-macos.pkg' : 'tailscale-setup-latest.exe'), { signal: AbortSignal.timeout(300000) });
+  if (!r.ok) throw new Error('o site do Tailscale não respondeu (' + r.status + ')');
+  const arq = path.join(fs.mkdtempSync(path.join(TEMP, 'claudete-tailscale-')), MAC ? 'Tailscale.pkg' : 'tailscale-setup.exe');
+  fs.writeFileSync(arq, Buffer.from(await r.arrayBuffer()));
+  if (MAC) {
+    const quem = await new Promise((ok) => execFile('pkgutil', ['--check-signature', arq], { timeout: 30000 }, (e, out) => ok(e ? '' : String(out))));
+    if (!quem.includes('W5364U7YZB')) { fs.rmSync(path.dirname(arq), { recursive: true, force: true }); throw new Error('não reconheci a assinatura do instalador'); }
+    const p = spawn('open', [arq], { stdio: 'ignore' }); p.on('error', () => {});
+  } else {
+    const quem = await powershell("$a=Get-AuthenticodeSignature -LiteralPath $env:CLAUDETE_ARQ; [Console]::Write($a.Status.ToString()+'|'+$a.SignerCertificate.Subject)", { env: { CLAUDETE_ARQ: arq } });
+    if (!/^Valid\|.*Tailscale/i.test(quem)) { fs.rmSync(path.dirname(arq), { recursive: true, force: true }); throw new Error('não reconheci a assinatura do instalador'); }
+    await powershell('Start-Process -FilePath $env:CLAUDETE_ARQ', { env: { CLAUDETE_ARQ: arq } });
+  }
+  return path.dirname(arq); // o celular.mjs apaga quando o Tailscale estiver instalado
+}
+// não deixa o computador dormir enquanto estiver NA TOMADA; para sozinho se a Claudete fechar. A tela pode apagar normalmente.
+export function manterAcordado() {
+  const p = MAC ? spawn('caffeinate', ['-s', '-w', String(process.pid)], { stdio: 'ignore' }) : WIN ? powershellVivo(`Add-Type -AssemblyName System.Windows.Forms
+Add-Type -Namespace Claudete -Name Energia -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'
+while (Get-Process -Id ([int]$env:CLAUDETE_PID) -ErrorAction SilentlyContinue) {
+  $f = if ([System.Windows.Forms.SystemInformation]::PowerStatus.PowerLineStatus -eq 'Online') { [uint32]2147483649 } else { [uint32]2147483648 }
+  [void][Claudete.Energia]::SetThreadExecutionState($f); Start-Sleep -Seconds 30
+}`, { env: { CLAUDETE_PID: String(process.pid) } }) : null;
+  p?.on('error', () => {}); p?.unref?.();
+  return p;
+}

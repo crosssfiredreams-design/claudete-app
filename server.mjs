@@ -5,6 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
+import { pipeline } from 'node:stream';
 import { WIN, TEMP, ambienteClaude, rodarClaude, encerrar, abrirLink } from './sistema.mjs'; // 🖥️ diferenças entre Mac e Windows
 import { lerTokenReserva, tokenSemLogin, marcarErroLogin, rotaLogin } from './login.mjs'; // 🔑 login normal + reserva
 import { fileURLToPath } from 'node:url';
@@ -50,11 +51,20 @@ const corpo = (req) => new Promise((ok) => { let b = ''; req.on('data', (d) => (
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
 
-function enviarArquivo(res, p) {
+function enviarArquivo(res, p, faixa) {
   fs.stat(p, (e, st) => {
     if (e || !st.isFile()) return json(res, 404, { erro: 'não encontrado' });
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(p).toLowerCase()] || 'application/octet-stream', 'Content-Length': st.size });
-    fs.createReadStream(p).pipe(res);
+    const tipo = MIME[path.extname(p).toLowerCase()] || 'application/octet-stream';
+    // o iPhone só toca vídeo se puder pedir um pedaço de cada vez ("Range")
+    const f = /^bytes=(\d*)-(\d*)$/.exec(faixa || '');
+    if (f && (f[1] || f[2]) && st.size) {
+      const ini = f[1] ? Number(f[1]) : Math.max(0, st.size - Number(f[2])), fim = f[1] && f[2] ? Math.min(Number(f[2]), st.size - 1) : st.size - 1;
+      if (ini > fim) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); return res.end(); }
+      res.writeHead(206, { 'Content-Type': tipo, 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${ini}-${fim}/${st.size}`, 'Content-Length': fim - ini + 1 });
+      return pipeline(fs.createReadStream(p, { start: ini, end: fim }), res, () => {});
+    }
+    res.writeHead(200, { 'Content-Type': tipo, 'Accept-Ranges': 'bytes', 'Content-Length': st.size });
+    pipeline(fs.createReadStream(p), res, () => {}); // fecha o arquivo mesmo se o navegador desistir no meio
   });
 }
 
@@ -175,13 +185,14 @@ function executar(conv, texto, opcoes, res, usandoReserva = false) {
 }
 
 // ---------- rotas ----------
-const server = http.createServer(async (req, res) => {
+const atender = async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const p = url.pathname;
   const m = p.match(/^\/api\/conversas\/([\w-]+)(\/\w+)?$/);
   try {
     if (p === '/api/vivo') return json(res, 200, { ok: true });
     if (p.startsWith('/api/pasta')) return (await import('./pasta.mjs')).rotaPasta(req, res, url, json, corpo, { ocupado: () => rodando.size > 0, reiniciar: religar });
+    if (p.startsWith('/api/celular')) return await (await import('./celular.mjs')).rotaCelular(req, res, url, json, corpo); // 📱
     if (p === '/api/trancadas') return await (await import('./chaves-trancadas.mjs')).rotaTrancadas(req, res, json, corpo);
     if (p === '/api/relatorio') return json(res, 200, { texto: await (await import('./relatorio.mjs')).relatorio(req.headers['user-agent']) });
     // 📴 ferramentas para usar sem internet (código em offline.mjs)
@@ -272,21 +283,23 @@ const server = http.createServer(async (req, res) => {
       const alvo = path.resolve(WORKDIR, url.searchParams.get('p') || '');
       const dentro = (raiz) => (WIN ? alvo.toLowerCase().startsWith((raiz + path.sep).toLowerCase()) : alvo.startsWith(raiz + path.sep)); // no Windows maiúscula e minúscula são iguais
       if (!dentro(WORKDIR) && !dentro(WIN ? TEMP : '/tmp')) return json(res, 403, { erro: 'fora da pasta de trabalho' });
-      return enviarArquivo(res, alvo);
+      return enviarArquivo(res, alvo, req.headers.range);
     }
     const f = path.resolve(PUBLIC, '.' + (p === '/' ? '/index.html' : p));
     if (!f.startsWith(PUBLIC)) return json(res, 403, {});
-    return enviarArquivo(res, f);
+    return enviarArquivo(res, f, req.headers.range);
   } catch (e) {
     if (!res.headersSent) json(res, 500, { erro: e.message }); else res.end();
   }
-});
+};
+const server = http.createServer(atender);
 
 for (const s of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(s, () => process.exit(0)); // sair sempre fecha a voz e o motor offline
 server.listen(PORT, '127.0.0.1', () => {
   const u = `http://localhost:${PORT}`;
   console.log(`Claudete rodando em ${u}\nPasta de trabalho do Claude: ${WORKDIR}`);
   if (process.env.ABRIR !== '0') abrirLink(u);
+  import('./celular.mjs').then((c) => c.iniciarCelular(atender)).catch((e) => console.log('[celular]', e.message)); // 📱 porta separada, com trava própria
   // ficou de pé 20 s depois de uma atualização → a versão nova "provou que liga"
   setTimeout(async () => { try { (await import('./atualizar.mjs')).confirmarQueLigou(); } catch {} }, 20000).unref();
   // app instalado: garante as skills do pacote dentro da pasta da Claudete (útil logo depois de escolher/trocar a pasta)
