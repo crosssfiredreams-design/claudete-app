@@ -43,6 +43,7 @@ export async function relatorio(navegador = '') {
     '', '--- registro ---', fim(path.join(APP, 'data', 'servidor.log')),
     '', '--- erros ---', fim(path.join(APP, 'data', 'servidor-erros.log'), 30),
     '', '--- instalação ---', fim(path.join(CONFIG_DIR, 'instalacao.log')),
+    ...(WIN ? ['', '--- ícone na barra ---', fim(path.join(APP, 'data', 'icone-barra.log'), 5)] : []),
   ];
   return limpar(t.join('\n'));
 }

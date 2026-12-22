@@ -64,7 +64,12 @@ if (No-Ar) {
   # Edge: já vem no Windows e tem ditado por voz e vozes naturais em português
   $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
   # janela propria: sem abas e sem barra de endereco
-  if ($edge) { Start-Process $edge "--app=$endereco" } else { Start-Process $endereco }
+  if ($edge) {
+    Start-Process $edge "--app=$endereco"
+    # na barra de tarefas: o mascote no lugar do ícone do Edge
+    $barra = Join-Path $pasta 'instalador-win\icone-barra.ps1'
+    if (Test-Path $barra) { Start-Process "$PSHOME\powershell.exe" -ArgumentList "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$barra`"" -WindowStyle Hidden }
+  } else { Start-Process $endereco }
 } else {
   Avisar "A Claudete não iniciou.`n`nVeja o registro em:`n$registro"
 }

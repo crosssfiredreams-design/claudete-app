@@ -1,25 +1,32 @@
 {
-  "versao": "2.0.0",
-  "data": "21/12/2026, 23:46:40",
+  "versao": "2.0.1",
+  "data": "21/12/2026, 23:56:33",
   "novidades": [
-    "Abertura animada: o mascote se monta com blocos na tela, com som, antes de a Claudete abrir (Mac e Windows)",
-    "Primeira versão para Windows (em teste): abra pelo arquivo Abrir Claudete; dá para criar um atalho na área de trabalho",
-    "No Windows, os atalhos aparecem com as teclas certas (Ctrl + Espaço liga o microfone)",
-    "Imagens e vídeos com acento no nome agora aparecem no chat",
-    "Skills Animado e Ver e Ouvir preparadas para Mac e Windows; a Ver e Ouvir avisa se faltar algum programa e como instalar",
-    "Nova aba ⚙️ Configurações na lateral, com 🎨 Tema: escolha Claro, Escuro ou Automático (igual ao computador)",
-    "Ditado: cada pausa na fala vira uma vírgula sozinha",
-    "Mensagem ditada é corrigida sozinha ao enviar: acentos, pontuação e palavras repetidas ou grudadas",
-    "Configurações novas: tamanho da letra, aviso com som ou voz quando a resposta termina, tamanho da pausa que vira vírgula e correção ao enviar",
-    "Voz: sem o ElevenLabs conectado (ou se ele falhar), a Claudete usa sozinha a voz grátis do computador; dá para escolher a voz do aviso em Configurações. O corretor do ditado e o cérebro reserva também trocam sozinhos para o que existir no computador",
-    "Use a Claudete sem internet: na primeira vez você escolhe se quer baixar as ferramentas (também em ⚙️ Configurações → Sem internet). Com elas, ela conversa, fala, escuta e lê imagens mesmo com a internet fora do ar",
-    "Primeira vez mais fácil: se faltar entrar na conta do Claude ou instalar algum programa, a Claudete explica em português o que fazer",
-    "Pesquisa na internet do cérebro reserva não usa mais resultado que não tem a ver com a pergunta",
-    "🩺 Relatório de problema: em ⚙️ Configurações → Ajuda, um botão copia as informações que ajudam a achar um defeito (sem chaves, conversas nem e-mail)",
-    "📁 Trocar de pasta ficou claro: escolha o disco ou a pasta, clique em um botão só e a Claudete cria a pasta dela, copia tudo, confere e mostra que mudou",
-    "🪟 No Windows, a Claudete abre em janela própria, sem abas e sem barra de endereço"
+    "No Windows, a Claudete fixada na barra de tarefas fica com o ícone do mascote, em vez do ícone do Edge"
   ],
   "historico": [
+    {
+      "versao": "2.0.0",
+      "data": "21/12/2026, 23:46:40",
+      "novidades": [
+        "Abertura animada: o mascote se monta com blocos na tela, com som, antes de a Claudete abrir (Mac e Windows)",
+        "Primeira versão para Windows (em teste): abra pelo arquivo Abrir Claudete; dá para criar um atalho na área de trabalho",
+        "No Windows, os atalhos aparecem com as teclas certas (Ctrl + Espaço liga o microfone)",
+        "Imagens e vídeos com acento no nome agora aparecem no chat",
+        "Skills Animado e Ver e Ouvir preparadas para Mac e Windows; a Ver e Ouvir avisa se faltar algum programa e como instalar",
+        "Nova aba ⚙️ Configurações na lateral, com 🎨 Tema: escolha Claro, Escuro ou Automático (igual ao computador)",
+        "Ditado: cada pausa na fala vira uma vírgula sozinha",
+        "Mensagem ditada é corrigida sozinha ao enviar: acentos, pontuação e palavras repetidas ou grudadas",
+        "Configurações novas: tamanho da letra, aviso com som ou voz quando a resposta termina, tamanho da pausa que vira vírgula e correção ao enviar",
+        "Voz: sem o ElevenLabs conectado (ou se ele falhar), a Claudete usa sozinha a voz grátis do computador; dá para escolher a voz do aviso em Configurações. O corretor do ditado e o cérebro reserva também trocam sozinhos para o que existir no computador",
+        "Use a Claudete sem internet: na primeira vez você escolhe se quer baixar as ferramentas (também em ⚙️ Configurações → Sem internet). Com elas, ela conversa, fala, escuta e lê imagens mesmo com a internet fora do ar",
+        "Primeira vez mais fácil: se faltar entrar na conta do Claude ou instalar algum programa, a Claudete explica em português o que fazer",
+        "Pesquisa na internet do cérebro reserva não usa mais resultado que não tem a ver com a pergunta",
+        "🩺 Relatório de problema: em ⚙️ Configurações → Ajuda, um botão copia as informações que ajudam a achar um defeito (sem chaves, conversas nem e-mail)",
+        "📁 Trocar de pasta ficou claro: escolha o disco ou a pasta, clique em um botão só e a Claudete cria a pasta dela, copia tudo, confere e mostra que mudou",
+        "🪟 No Windows, a Claudete abre em janela própria, sem abas e sem barra de endereço"
+      ]
+    },
     {
       "versao": "1.3.0",
       "data": "21/12/2026, 17:11:24",
