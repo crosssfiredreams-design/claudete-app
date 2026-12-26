@@ -1,0 +1,34 @@
+/* 🔴 Lives */
+.lvCaixa { width: min(900px, 95vw); height: min(86vh, 780px); }
+.lvCaixa header h2 { flex: 1; }
+.lvCaixa button { cursor: pointer; font: inherit; color: var(--texto); }
+.lvCaixa button:disabled { opacity: .45; cursor: default; }
+.lvCorpo { flex: 1; overflow-y: auto; padding: 16px 18px; }
+.lvBotao, .lvCaixa .lvNova { font-size: 14px; padding: 8px 14px; border-radius: 9px; border: 1px solid var(--borda); background: var(--cartao); white-space: nowrap; }
+.lvCaixa .lvForte { background: var(--laranja); border-color: var(--laranja); color: #fff; }
+.lvResumo { margin: 0 0 12px; font-size: 14px; color: var(--suave); } .lvResumo b { color: var(--texto); }
+.lvCartao { background: var(--cartao); border: 1px solid var(--borda); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+.lvCartao.noAr { border-color: #d93a32; }
+.lvLinha { display: flex; align-items: center; gap: 12px; }
+.lvLinha > img, .lvLinha > i { width: 42px; height: 42px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--laranja); color: #fff; font-style: normal; font-weight: 700; }
+.lvNome { flex: 1; min-width: 0; } .lvNome b { display: block; font-size: 16px; }
+.lvNome small { display: block; font-size: 13px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lvFase { font-size: 14px; font-weight: 600; text-align: right; }
+.lvFase.viva { color: #d93a32; }
+:root[data-tema="escuro"] .lvFase.viva { color: #ff7b73; }
+.lvDados { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 12px 0 0; font-size: 13px; color: var(--suave); } .lvDados b { color: var(--texto); font-variant-numeric: tabular-nums; }
+.lvErro { margin: 12px 0 0; padding: 9px 12px; border-radius: 9px; font-size: 13.5px; line-height: 1.45; background: color-mix(in srgb, #d99a2b 18%, var(--cartao)); }
+.lvTrilho { height: 8px; margin-top: 12px; border-radius: 4px; background: var(--usuario); overflow: hidden; } .lvTrilho i { display: block; height: 100%; background: var(--laranja); }
+.lvAcoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.lvAcoes a { font-size: 14px; color: var(--laranja2); }
+.lvCartao details { margin-top: 10px; font-size: 13px; color: var(--suave); } .lvCartao summary { cursor: pointer; } .lvCartao details p { margin: 5px 0; }
+.lvForm { display: flex; flex-direction: column; gap: 16px; }
+.lvForm label, .lvCampo { font-size: 14px; display: block; }
+.lvForm input, .lvForm select { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--borda); background: var(--cartao); color: var(--texto); font-size: 14px; }
+.lvForm small { display: block; margin-top: 6px; font-size: 13px; line-height: 1.5; color: var(--suave); overflow-wrap: anywhere; }
+.lvCampo .lvBotao { margin-top: 6px; }
+@media (max-width: 700px) {
+  .lvCorpo { padding: 12px; } .lvLinha { flex-wrap: wrap; } .lvNome { flex-basis: calc(100% - 60px); } .lvFase { text-align: left; }
+  .lvBotao { min-height: 44px; }
+}
+[data-celular] :is(.lvNova, .lvMudar, .lvApagar) { display: none !important; }

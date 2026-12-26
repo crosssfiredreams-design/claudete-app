@@ -1394,8 +1394,40 @@ wavfile.write('/home/claude/px/out/audio.wav', SR, (st * 32767).astype(np.int16)
 # Estilo Anatomia ("como o corpo funciona" em pixel art)
 
 Referência de estudo: Reel "How Head Bumps Work" do perfil 8bit_sciences (644 mil curtidas). Vídeos sempre autorais:
-pessoa, objeto, cenário, textos e música nossos. Vídeos já feitos: **#1 "Como surge um galo"** (teste, 26 s). O próximo
-é o #2. Ao terminar cada um, atualize esta linha.
+pessoa, objeto, cenário, textos e música nossos. Vídeos já feitos: **#1 batida na cabeça** (o galo;
+refeito no nível do #2, 30 s, loop, aprovado em 22/12/2026; código em `galo1/`; o teste antigo de 26 s foi aposentado);
+**#2 cotovelo ralado na queda de skate** (30 s, loop, aprovado em 22/12/2026; código em `cotovelo2/`). O próximo
+é o #73. Ao terminar cada um, atualize esta linha. **#3 a #12 aprovados de primeira** (22/12/2026): bolha,
+prego, espinha, queimadura, farpa, martelada, mosquito, água-viva, osso quebrado e cárie, na oficina `anatomia/` do ambiente (cópia em `templates/anatomia/oficina/`; comece por ela):
+`base.py` (tecido, células, câmera, etiquetas), um `vNN_nome.py` por vídeo, `render.py <nome> folha|tudo`, `som.py`,
+`capas.py` (miniaturas do quadro 0) e `juntar.py` (prévias numa pasta só). Vídeo novo = um `vNN_nome.py` a mais.
+Perna e pé: use `roupa()` (barra reta) e `tornozelo()` (sem contorno); cápsula com contorno ali parece bola colada.
+**#13 a #32 também aprovados de primeira** (22/12/2026): tiro na perna, flecha no braço, dente de leite, faca no dedo,
+cãibra, unha encravada, roxo no braço, pelinha da unha, joelho ralado, pedal na canela, caco de vidro, anzol, ouriço,
+mordida de cachorro, ferrão de abelha, cotonete, bombinha, queimadura de sol, torção e picada de cobra. Não repita tema.
+**#33 a #72 prontos** (23/12/2026). Não repita: bichos (arraia, escorpião, aranha-marrom, carrapato, bicho-de-pé, lagarta, piranha,
+gato, sanguessuga, formiga, siri, inseto no ouvido); objetos (grampo, cacto, agulha, furadeira, lápis, papel, arame, espeto quente);
+casa e rosto (dedinho na quina, olho roxo, nariz, choque no cotovelo, bloquinho, água no ouvido, limão, tomada, pimenta);
+treino (halter no pé, queda de braço, supino, leg press, soco, flexão, salto na caixa, bicicleta, esteira, corrida, coluna).
+- **REGRA: sempre misturar os temas na numeração.** Nunca dois seguidos do mesmo tipo (treino, bicho, objeto...) nem da mesma
+  parte do corpo. O número do código (`vNN`) pode ser diferente do número final do vídeo.
+- `treino.py`: motor de osso quebrado (`Membro(...)`: membro inteiro deitado, dobra junto, cacos, calo, tala ou gesso) e academia.
+  `ouvido.py`: ouvido por dentro. `mosaico.py` revê vários vídeos juntos; `rever.py 63 67` tira quadros dos arquivos finais.
+- **Passo a passo de um lote:** (1) temas que não estão na lista acima; (2) fatos médicos conferidos na web; (3) um `vNN_nome.py`
+  por vídeo; (4) `folhas.py` e `mosaico.py` para olhar antes de gerar; (5) `lote.py A B` em duas filas; (6) `rever.py A B` nos
+  arquivos finais: 900 quadros, 30 s, 1080x1920, -14 LUFS, emenda do loop; (7) pessoa assiste e aprova; (8) misturar a ordem,
+  numerar e só então pôr o número no título; (9) entregar, postar e conferir.
+- **Textos de cada vídeo:** título curto com o "NÃO" e emoji, `| <Nome> #<N>`, até 100 letras; descrição com 4 linhas de emoji (o que
+  houve, por dentro, o erro, o certo), pergunta com 👇, aviso ⚠️ educativo (192 ou médico) e hashtags.
+- **Fraturas, o que o vídeo pode dizer:** nunca endireitar nem testar o movimento; costela não se enfaixa (respirar fundo); joelho que
+  dobrou ao contrário é emergência (artéria); suspeita de coluna: pessoa deitada e parada, 192; fratura por estresse: 6 a 8 semanas.
+- **Erros já corrigidos nos de treino:** braço de flexão parecia perna (mostre ombro, cotovelo e mão); o raio-X tem que dobrar junto
+  com o membro; barra não pode cobrir o rosto; riscos de velocidade demais parecem chuva; quem se curou aparece bem no final.
+- `ferida.py`: motor de ferimento pronto (`Ferida(...)`: objeto entra, sangra, cuidado, cura em etapas). Comece por ele
+  quando algo fura ou corta. `cenas.py`: cenários e partes do corpo prontas (`coxa`, `braco`, `punho`, `dedao`, `pe`).
+- `lote.py 13 32` gera vários em fila, um por vez (~17 s cada); `capas.py 13` e `juntar.py 13` valem do #13 em diante.
+- Antes do lote, veja folhas também de 26,4 a 29,9 s: o objeto só volta à cena depois que o pé ou a mão levantou.
+- Dedão, junta e articulação entram na mesma `carne` do membro, nunca numa cápsula separada.
 
 ## Regras fixas
 - **Tudo na tela em português** (nomes das camadas, células, etiquetas, relógio, títulos). A referência é em inglês;
@@ -1420,13 +1452,85 @@ pessoa, objeto, cenário, textos e música nossos. Vídeos já feitos: **#1 "Com
 5. **"CURADO!"** em verde, scanner ciano reconstruindo a pessoa sem a lesão e um final engraçado (no #1 ele vê a porta
    de novo, aparece "!" e desvia) com "CURADO EM ~2 SEMANAS".
 
-## Código do #1 (base em `/home/claude/ana/`: `render.py` + `audio.py`)
+## Código do teste antigo do #1 (aposentado; use o modelo aprovado mais abaixo; base em `/home/claude/ana/`: `render.py` + `audio.py`)
 - Faixa de cima (pele + gordura voronoi + vasos) desenhada por quadro e colada coluna a coluna deslocada pelo galo
   (gaussiana); camadas de baixo fixas; hemácias, plaquetas, fibrina e macrófagos como partículas (macrófagos simulados
   quadro a quadro procurando a hemácia mais próxima).
 - Render de 780 quadros leva ~10 s na nuvem. Áudio sintetizado saiu -24,5 LUFS: +10,5 dB com limitador = -14,0.
 - Ideias de próximos: como cicatriza um corte, como surge uma bolha, picada de mosquito, queimadura de sol, osso
   quebrando e colando, cárie no dente, espirro, soluço.
+
+## O que aprendemos com os 12 Reels do 8bit_sciences (lidos em 22/12/2026, 983 mil seguidores)
+Só estudo: a fórmula e o nível de detalhe servem de guia; desenho, cena, textos e música são sempre nossos. Material em
+`analises/8bit/<código>/` (relatório + folhas de quadros; `baixar.py` baixa outros). Visualizações não vieram, só curtidas.
+
+| Tema | Curtidas | Postado | Duração |
+|---|---|---|---|
+| Flecha na coxa | 1,58 mi | 20/12 | 36,7 s |
+| Galo na cabeça | 693 mil | 26/11 | 26 s |
+| Roxo no braço | 531 mil | 24/11 | 26 s |
+| Facada | 513 mil | 18/12 | 33,3 s |
+| Tiro | 188 mil | 18/12 | 30 s |
+| Bolha do tênis | 169 mil | 24/11 | 25 s |
+| Hematoma na canela | 167 mil | 15/12 | 24 s |
+| Pedal raspando a canela | 156 mil | 14/12 | 30 s |
+| Dente de leite | 127 mil | 13/12 | 30 s |
+| Prego enferrujado | 85 mil | 21/12 (1 dia) | 33,3 s |
+| Pele do canto da unha | 51 mil | 16/12 | 26,7 s |
+| Bombinha | 33 mil | 21/12 (1 dia) | 30 s |
+
+- **Tema:** objeto reconhecível + dor que todos imaginam. Objeto entrando no corpo e batida simples foram os maiores.
+  Cuidado ao comparar: os de 21/12 tinham só 1 dia.
+- **Ritmo:** 0 s objeto já em movimento → ~1 s lesão pronta + mira ciano → ~2 s scanner abre a pele → 3-5 s "SLOW" repete
+  o golpe por dentro → resto no avanço rápido (minutos, horas, dias, semanas, meses) → volta à pele, cicatriz some →
+  o objeto entra de novo na tela (é o quadro 1: loop). 0 a 2 cortes no vídeo todo; a câmera desliza e dá zoom.
+- **Abertura:** só a parte do corpo, gigante, em cenário de dia com cor (parque, rua, escada) ou fundo escuro com grade.
+  Pele em 4-5 tons com brilho e contorno escuro. Roupa e tênis simples dão contexto.
+- **Transição:** duas linhas ciano se abrem como persiana mostrando o corte por dentro; antes da câmera lenta, efeito de
+  fita voltando ("REWIND", linhas horizontais e chiado).
+- **Corte por dentro (o que dá o "mais detalhado"):** 7 a 9 camadas, cada uma com textura própria: casca da pele,
+  células com núcleo, borda ondulada, alças de capilar, nervo amarelo com bolinhas, vaso com hemácias correndo, gordura
+  em pedras facetadas, músculo listrado com núcleos verdes, osso com rachadura e medula esponjosa.
+- **Física:** as camadas afundam antes de romper; o objeto fica sujo de sangue, arranca fibras e solta células; centenas de
+  hemácias preenchem o buraco e transbordam quando ele sai. Um cuidado entra em cena: gaze que encharca, pinça, soro.
+- **Cura em etapas visíveis:** plaquetas (estrelas bege) → teia de fibrina cruzando o buraco → glóbulos brancos e
+  macrófagos → osteoblastos verdes no osso → músculo novo rosa que escurece → capilares → pele fechando pelos lados.
+  Ocorre de baixo para cima, com zoom na camada da vez e o resto escurecido.
+- **Tela dividida (roxo):** pele por fora em cima e corte embaixo, mudando de cor juntas.
+- **Textos:** minúsculos, 1 a 3 palavras, digitados, linha fina até o alvo, 1 ou 2 por vez. Relógio no canto superior
+  esquerdo. Sem título na tela.
+- **Som:** sem fala, nenhuma pausa, -14 LUFS.
+- **Mais 4 Reels lidos depois:** joelho ralado no asfalto (922 mil curtidas; 32 milhões de visualizações, segundo o
+  usuário; 26,7 s), cãibra (487 mil), água-viva (317 mil), unha encravada (159 mil). Aviso com X vermelho no meio do
+  vídeo ("não faça isso") é uma boa ideia deles.
+- **Osso quebrando no exercício (`DhSFg8bysDB`, lido no dia da postagem, 23/12/2026: 21 mil curtidas, 36,7 s, 4 cortes):**
+  sem objeto entrando: o braço apoiado no chão cede sozinho com o peso do corpo (~1 s) e fica com o ângulo torto. O corte
+  abre dentro do próprio braço, no lugar da lesão. Por dentro o membro aparece inteiro e deitado, com pele em cima e
+  embaixo e os DOIS ossos no meio; tudo dobra junto quando quebra e voam lascas brancas. Depois: osso realinhado →
+  tala de madeira com faixas (fica na tela até o fim da cura) → coágulo → fibrina → macrófagos → osteoclastos comendo as
+  lascas → calo mole rosa → calo ósseo poroso com osteoblastos verdes → osso liso. Volta à pele ainda com a tala, a tala
+  voa, o roxo some e o corpo desce de novo (loop). Relógio: dia 1-5, semana 1-2, 2-4, 5-10, mês 3+.
+
+## Modelo aprovado: #2 cotovelo ralado (comece por aqui nos próximos)
+O usuário aprovou o vídeo pronto: ~30 s, sem título no começo, corte cheio de camadas, etiquetas com placa escura.
+Código em `templates/anatomia/`: copie a pasta para a do vídeo novo e troque a cena.
+- `kit.py`: texturas (células, casca, derme, gordura, osso), hemácia/plaqueta/glóbulos, volume em tons chapados, câmera,
+  letreiros, relógio, mira. Reaproveite quase inteiro.
+- `fora.py`: cena externa e loop. `corte.py`: a pele por dentro, com alturas por coluna (derme viva, pele nova, sangue ou
+  casca), câmera e etiquetas. `som.py`: música + efeitos nos tempos da imagem, em círculo, -14 LUFS.
+- `render.py`: `folha <nome> t1 t2…` (imagens), `loop` (emenda), `video` (mudo); depois `som.py` gera `com-som.mp4`.
+  Bibliotecas: `instalar.py`.
+- **Virada no meio:** no "DIA 4" um dedo arranca a casca, "NÃO ARRANQUE!" e a cura recomeça.
+- **#1 refeito, também aprovado ("ficou muito bom"):** mesma receita com outra cena. Cozinha clara, a quina bate em
+  0,3 s, o tecido estica por coluna em cima do osso, virada "NÃO APERTE!" seguida do cuidado certo (gelo no pano),
+  cores roxo, verde e amarelo, e música com ordem e tom próprios. Cada vídeo novo tem a sua virada "não faça isso".
+- **Escala (correção do usuário):** com a parte do corpo gigante em primeiro plano, nunca mostrar pernas ou corpo ao lado
+  na mesma distância: o braço parece maior que a pessoa. Mostre só a parte do corpo; objetos do acidente passam pequenos,
+  lá no fundo. No loop basta a parte do corpo caindo de novo.
+- **Prévia:** ao mostrar o movimento, entregue já com som; prévia muda confundiu o usuário.
+- **Capa = primeiro quadro (conferido em 16 Reels do 8bit_sciences em 22/12/2026):** não fazer capa separada. O quadro 0
+  precisa funcionar sozinho como capa: parte do corpo sã e gigante, o perigo já visível e prestes a acertar, fundo claro
+  e colorido, sem texto. Confira o quadro 0 reduzido, do tamanho de miniatura, antes de aprovar.
 
 ---
 

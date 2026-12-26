@@ -25,6 +25,10 @@ export const CANAIS = [
 ];
 
 const FORA = [/^testes\//, /(^|\/)\.DS_Store$/, /(^|\/)__pycache__\//, /\.pyc$/];
+// da pasta youtube/ só vai para o público o que as telas 📺 Canais e 🔴 Lives usam. O resto é trabalho nos canais do dono: só no privado.
+// Lista do que PODE ir: script novo fica privado até alguém conferir e pôr aqui.
+const YT_PUBLICO = new Set(['navegador.mjs', 'lista_de_canais.mjs', 'sincronizar.mjs', 'trocar_canal.mjs', 'metricas.mjs', 'studio.mjs', 'youtube.mjs', 'categoria.mjs', 'package.json', 'package-lock.json'].map((n) => 'youtube/' + n));
+const soPessoal = (rel) => rel.startsWith('youtube/') && !YT_PUBLICO.has(rel);
 const CHAVE = /sk-ant-(oat|api)\d\d-[\w-]{20,}|AIza[\w-]{30,}|\bsk-(proj-)?[A-Za-z0-9_-]{40,}|\bxi-[a-f0-9]{30,}|\bgh[opsu]_[A-Za-z0-9]{30,}/;
 const TEXTO = /\.(m?js|json|md|txt|py|sh|command|html|css|ts|tsx|swift|ya?ml|bat|cmd|ps1)$|(^|\/)\.gitignore$/i;
 
@@ -49,7 +53,7 @@ const skillsPessoais = () => (fs.existsSync(SKILLS) ? fs.readdirSync(SKILLS) : [
 export function arquivosDoPacote({ publico = false } = {}) {
   const app = git(APP, 'ls-files').split('\n').filter(Boolean).map((rel) => ({ rel, abs: path.join(APP, rel) }));
   const fora = publico ? skillsPessoais().map((n) => `skills/${n}/`) : [];
-  return [...app, ...listarSkills()].filter((f) => !FORA.some((r) => r.test(f.rel)) && !fora.some((p) => f.rel.startsWith(p)) && fs.existsSync(f.abs));
+  return [...app, ...listarSkills()].filter((f) => !FORA.some((r) => r.test(f.rel)) && !(publico && soPessoal(f.rel)) && !fora.some((p) => f.rel.startsWith(p)) && fs.existsSync(f.abs));
 }
 
 // o marcador só vale como COMENTÁRIO no começo da linha (<!-- … -->, // … ou # …)
@@ -66,9 +70,11 @@ export function tirarPessoal(texto) {
   return out.join('\n');
 }
 
-function palavrasPessoais() {
-  try { return (JSON.parse(fs.readFileSync(path.join(APP, 'data', 'pessoal.json'), 'utf8')).palavras || []).filter(Boolean); }
-  catch { return []; }
+// a lista escrita à mão + os canais e as chaves de live cadastrados neste Mac (entram sozinhos quando um canal novo é adicionado)
+export function palavrasPessoais() {
+  const ler = (f) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}), cfg = path.dirname(BASE); // arquivo estragado = erro, e não envia
+  const canais = [...(ler(path.join(cfg, 'youtube-canais.json')).canais || []), ...(ler(path.join(cfg, 'lives.json')).lives || []).map((l) => ({ ...l, id: l.canalId }))];
+  return [...new Set([...(ler(path.join(APP, 'data', 'pessoal.json')).palavras || []), ...canais.flatMap((c) => [c.nome, c.arroba, c.id, c.chave, c.pasta])])].filter((p) => p && p.length > 4);
 }
 
 const LEIA_ME = `# Claudete
@@ -131,8 +137,30 @@ export function enviarCanal(c, versao, mensagem) {
   return { canal: c.nome, ok: true, arquivos };
 }
 
+// 🔒 guarda o trabalho de agora SÓ no GitHub privado, no ramo "em-andamento". Não cria versão, não mexe no ramo main
+// (de onde os apps instalados se atualizam) e não toca no público: isso continua sendo só o botão "📤 Enviar atualização".
+const RAMO = 'em-andamento';
+export async function guardarNoPrivado() {
+  const c = CANAIS.find((x) => !x.publico);
+  // quem não tem login não pode enxergar o repositório (404); qualquer outra resposta = não envia
+  const r = await fetch(`https://api.github.com/repos/${c.repo}`, { signal: AbortSignal.timeout(20000) });
+  if (r.status !== 404) return { ok: false, erro: `NÃO guardei: não consegui confirmar que o repositório é privado (resposta ${r.status})` };
+  const { dir, arquivos, problemas } = montarCanal(c);
+  if (problemas.length) return { ok: false, erro: 'NÃO guardei: ' + problemas.slice(0, 5).join(' · ') };
+  git(dir, 'add', '-A');
+  const tree = git(dir, 'write-tree');
+  let pai = git(dir, 'rev-parse', 'HEAD'); try { pai = git(dir, 'rev-parse', '--verify', '-q', `origin/${RAMO}`); } catch {} // 1ª vez: parte do main
+  if (git(dir, 'rev-parse', `${pai}^{tree}`) === tree) return { ok: true, nada: true, arquivos };
+  const ponto = git(dir, 'commit-tree', tree, '-p', pai, '-m', `em andamento ${new Date().toLocaleString('pt-BR')}`);
+  git(dir, 'push', '-q', 'origin', `${ponto}:refs/heads/${RAMO}`);
+  const la = git(dir, 'ls-remote', 'origin', `refs/heads/${RAMO}`).split(/\s/)[0];
+  return { ok: la === ponto, arquivos, ponto: ponto.slice(0, 8), ...(la === ponto ? {} : { erro: 'o GitHub não confirmou o envio' }) };
+}
+
 // uso na mão: node canais.mjs conferir  → monta os dois canais sem enviar e mostra os problemas
+//             node canais.mjs guardar   → guarda o trabalho de agora só no GitHub privado
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
+  if (process.argv[2] === 'guardar') { const r = await guardarNoPrivado(); console.log(JSON.stringify(r)); process.exit(r.ok ? 0 : 1); }
   for (const c of CANAIS) {
     const r = montarCanal(c);
     console.log(`${c.nome}: ${r.arquivos} arquivos em ${r.dir}`, r.problemas.length ? r.problemas : '✅ sem problemas');

@@ -9,8 +9,11 @@
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/configuracoes.css">
 <link rel="stylesheet" href="/skills.css">
+<link rel="stylesheet" href="/canais.css">
+<link rel="stylesheet" href="/lives.css">
 <link rel="stylesheet" href="/mascote.css">
 <link rel="stylesheet" href="/topo.css">
+<link rel="stylesheet" href="/papo.css">
 <link rel="stylesheet" href="/celular.css">
 </head>
 <body>
@@ -20,12 +23,15 @@
   <input id="busca" placeholder="Buscar conversas…">
   <nav class="atalhos">
     <button id="abrirSkills" title="Ver, usar, baixar e apagar as skills instaladas">🧩 Skills</button>
+    <button id="abrirCanais" title="Seus canais do YouTube: vídeos prontos, programados e o que falta">📺 Canais</button>
+    <button id="abrirLives" title="Lives 24 horas de vários canais ao mesmo tempo">🔴 Lives</button>
     <button id="abrirConectores" title="Conectar Gmail, Drive, Canva… e instalar ferramentas (MCP)">🔌 Conectores</button>
     <button id="abrirChaves" title="Colar e testar chaves de API (ElevenLabs, Magnific, OpenAI…)">🔑 APIs</button>
     <button id="abrirLogin" title="Ver se o login do Claude está funcionando e entrar de novo">🔐 Login</button>
     <button id="abrirUso" title="Quanto da assinatura Claude já foi usado (sessão e semana)">📊 Uso</button>
     <button id="abrirCelular" title="Usar a Claudete deste computador pelo celular">📱 Celular</button>
     <button id="abrirAtualizar" title="Versão da Claudete: enviar atualização (computador mestre) ou atualizar o app instalado">🔄 Atualizar</button>
+    <button id="atualizarTela" title="Carregar de novo a tela da Claudete">🔄 Atualizar a tela</button>
   </nav>
   <button id="offlineBarra" class="offlineBarra" hidden></button>
   <nav id="lista"></nav>
@@ -87,18 +93,20 @@
       <button id="pPular" title="Pular esta frase">⏭</button>
       <button id="pParar" title="Parar a leitura (Esc)">⏹</button>
       <select id="pVel" title="Velocidade da leitura">
-        <option value="0.8">0.8×</option><option value="1">1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option>
+        <option value="0.8">0.8×</option><option value="0.9">0.9×</option><option value="1">1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option>
         <option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option>
       </select>
       <select id="pVoz" title="Voz do computador"></select>
     </div>
     <div id="statusVoz" class="statusVoz"></div>
+    <div id="filaAqui" class="anexos"></div>
     <div id="anexos" class="anexos"></div>
     <div class="caixa">
       <button id="clipe" class="redondo" title="Anexar imagem, vídeo ou áudio (ou arraste para a janela / cole com ⌘V)">📎</button>
       <input id="arquivoAnexo" type="file" multiple accept="image/*,video/*,audio/*,.pdf,.txt,.md,.srt,.json,.csv" hidden>
       <textarea id="entrada" rows="1" placeholder="Escreva, fale ou arraste um arquivo…"></textarea>
       <div class="acoes">
+        <button id="papoAbrir" class="redondo" title="Papo rápido por voz com o mascote">🗣️</button>
         <button id="mic" class="redondo" title="Ditar (⌥ Espaço)">🎤</button>
         <button id="enviar" class="redondo enviar" title="Enviar (Enter)">↑</button>
       </div>
@@ -111,7 +119,10 @@
 <script src="/comandos.js"></script>
 <script src="/ouvir-offline.js"></script>
 <script src="/app.js"></script>
+<script src="/fila.js"></script>
 <script src="/skills.js"></script>
+<script src="/canais.js"></script>
+<script src="/lives.js"></script>
 <script src="/conectores.js"></script>
 <script src="/uso-chaves.js"></script>
 <script src="/login.js"></script>
@@ -121,7 +132,9 @@
 <script src="/offline.js"></script>
 <script src="/configuracoes.js"></script>
 <script src="/mascote.js"></script>
+<script src="/papo.js"></script>
 <script src="/topo.js"></script>
 <script src="/celular.js"></script>
+<script src="/nova-versao.js"></script>
 </body>
 </html>

@@ -20,7 +20,7 @@
     [/permission denied|EACCES|EPERM|not permitted/i, 'Sem permissão para acessar isso no computador.'],
     [/no such file|ENOENT/i, 'Arquivo não encontrado.'],
     [/internal server error|500|api error/i, 'Erro no servidor do Claude. Tente de novo.'],
-    [/NotAllowedError|play\(\) failed|user didn't interact/i, 'O navegador bloqueou o som. Clique na página e tente de novo.'],
+    [/NotAllowedError|request is not allowed by the user agent|play\(\) failed|user didn't interact/i, 'O navegador bloqueou o som. Clique na página e tente de novo.'],
   ];
   // parece inglês? (palavras comuns em inglês e nenhuma acentuação/palavra típica do português)
   const pareceIngles = (s) => /[a-z]{3,}/i.test(s)

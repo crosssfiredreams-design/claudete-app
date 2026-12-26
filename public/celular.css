@@ -22,8 +22,12 @@
 .celAparelho > div { flex: 1; }
 .celAparelho small { color: var(--suave); }
 
+/* ✨ a tela mudou no computador (nova-versao.js); no computador existe ⌘R / Ctrl+R, no ícone do celular não */
+:root:not([data-celular]) #atualizarTela { display: none; }
+.novaVersao { align-self: center; margin: 8px 12px 0; padding: 10px 18px; min-height: 44px; border: 0; border-radius: 999px; background: var(--laranja2); color: #fff; font-size: 14px; }
+
 /* o que só se mexe no computador some no celular */
-[data-celular] :is(#abrirConectores, #abrirChaves, #abrirLogin, #abrirAtualizar, #abrirPasta, #abrirCelular, .offlineBarra, .dica, .volFala, .configAbas [data-aba="offline"], .configAbas [data-aba="ajuda"], .skill .baixar, .skill .apagar, .skill .mover) { display: none !important; }
+[data-celular] :is(#abrirCanais, #abrirConectores, #abrirChaves, #abrirLogin, #abrirAtualizar, #abrirPasta, #abrirCelular, .offlineBarra, .dica, .volFala, .configAbas [data-aba="offline"], .configAbas [data-aba="ajuda"], .skill .baixar, .skill .apagar, .skill .mover) { display: none !important; }
 .celInstalar { display: flex; gap: 10px; align-items: center; margin: 8px 12px 0; padding: 10px 14px; border-radius: 12px; background: var(--usuario); font-size: 14px; line-height: 1.4; }
 .celInstalar span { flex: 1; }
 .celInstalar button { border: 0; background: none; font-size: 18px; color: var(--suave); min-width: 40px; min-height: 40px; }

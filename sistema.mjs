@@ -84,6 +84,11 @@ export function encerrar(proc, sinal) {
   proc.kill(sinal);
 }
 
+// linha de comando de um programa aberto ('' se já fechou): serve para ter certeza de quem é antes de encerrar
+export const linhaDoPrograma = (pid) => (WIN
+  ? powershell('$p=Get-CimInstance Win32_Process -Filter "ProcessId=$([int]$env:CLAUDETE_PID)"; if($p){[Console]::Write($p.CommandLine)}', { env: { CLAUDETE_PID: String(pid) }, timeout: 15000 }).catch(() => '')
+  : new Promise((ok) => execFile('ps', ['-p', String(Number(pid)), '-o', 'command='], { timeout: 5000 }, (e, out) => ok(e ? '' : String(out)))));
+
 // ---------- login do Claude Code ----------
 // Mac: Keychain · Windows/Linux: arquivo ~/.claude/.credentials.json
 export const credencialClaude = () => new Promise((ok) => {

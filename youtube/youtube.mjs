@@ -20,6 +20,7 @@ import os from 'node:os';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { CONFIG_DIR, abrirLink } from '../sistema.mjs';
 
 const PASTA = path.join(CONFIG_DIR, 'google');
@@ -237,7 +238,7 @@ async function enviar(pasta) {
 
 // ---------- comandos
 const [cmd, arg] = process.argv.slice(2);
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (path.resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
   try {
     if (cmd === 'configurar') {
       if (!arg) throw new Error('Informe o arquivo: node youtube.mjs configurar ~/Downloads/client_secret_....json');

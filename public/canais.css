@@ -1,0 +1,67 @@
+/* 📺 Canais do YouTube */
+.ytCaixa { width: min(1040px, 95vw); height: min(86vh, 820px); }
+.ytEstado { flex: 1; font-size: 13px; color: var(--suave); }
+.ytCaixa button { cursor: pointer; font: inherit; color: var(--texto); }
+.ytLer, .ytBotoes button, .ytFiltros button { font-size: 13px !important; padding: 6px 11px; border-radius: 9px; border: 1px solid var(--borda); background: var(--cartao); white-space: nowrap; }
+.ytCaixa button:disabled { opacity: .45; cursor: default; }
+.ytCorpo { flex: 1; display: flex; min-height: 0; }
+.ytLista { width: 250px; flex: none; overflow-y: auto; padding: 10px; border-right: 1px solid var(--borda); }
+.ytLista button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 8px; border: 0; border-radius: 10px; background: none; }
+.ytLista button:hover { background: var(--usuario); }
+.ytLista button.ativo { background: color-mix(in srgb, var(--laranja) 16%, var(--cartao)); }
+.ytLista span { min-width: 0; }
+.ytLista b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ytCaixa small { display: block; font-size: 12px; color: var(--suave); }
+.ytLista img, .ytLista i, .ytTopo > img, .ytTopo > i { width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--laranja); color: #fff; font-style: normal; font-weight: 700; }
+.ytCanal { flex: 1; min-width: 0; overflow-y: auto; padding: 14px 18px; }
+.ytTopo { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.ytTopo > div { flex: 1; min-width: 0; }
+.ytTopo b { font-size: 17px; }
+.ytBotoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ytFiltros { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.ytFiltros button.ativo { border-color: var(--laranja); }
+.ytProgramar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; margin-bottom: 10px; border-radius: 12px; background: color-mix(in srgb, #3a9a5b 14%, var(--cartao)); font-size: 14px; }
+.ytProgramar button, .ytBotoes .ytSalvar { padding: 7px 14px; border-radius: 9px; border: 0; background: var(--laranja); color: #fff; font-size: 14px; }
+.ytVideo { background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; margin-bottom: 7px; }
+.ytVideo summary { display: flex; align-items: center; gap: 12px; padding: 7px 12px 7px 7px; cursor: pointer; list-style: none; }
+.ytVideo summary::-webkit-details-marker { display: none; }
+.ytVideo img { width: 40px; height: 64px; object-fit: cover; border-radius: 7px; background: var(--usuario); flex: none; }
+.ytTexto { flex: 1; min-width: 0; }
+.ytTexto b { font-size: 14px; font-weight: 600; }
+.ytVideo em { font-style: normal; font-size: 12.5px; text-align: right; flex: none; max-width: 150px; color: var(--suave); }
+.ytVideo .yt-pronto, .ytVideo .yt-falta { color: var(--texto); font-weight: 600; }
+.ytVideo pre { margin: 0; padding: 10px 14px; border-top: 1px solid var(--borda); font: 13px/1.5 inherit; font-family: inherit; white-space: pre-wrap; }
+.ytForm { display: flex; flex-direction: column; gap: 14px; }
+.ytForm label { font-size: 14px; }
+.ytPasta { margin-top: -10px; } .ytPasta button { padding: 9px 14px; border-radius: 9px; border: 0; background: var(--laranja); color: #fff; font-size: 14px; }
+.ytForm input, .ytForm select { display: block; width: 100%; box-sizing: border-box; margin: 5px 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--borda); background: var(--cartao); color: var(--texto); font-size: 14px; }
+/* 📊 desempenho */
+.ytAbas { display: flex; gap: 18px; margin-bottom: 12px; border-bottom: 1px solid var(--borda); }
+.ytAbas button { padding: 7px 2px; border: 0; border-bottom: 2px solid transparent; background: none; font-size: 14px; color: var(--suave); margin-bottom: -1px; }
+.ytAbas button[aria-selected="true"] { color: var(--texto); font-weight: 600; border-color: var(--laranja); }
+.ytVideo .yt-atrasado { color: var(--texto); font-weight: 600; }
+.ytGrafico { position: relative; }
+.ytRisco { width: 1px; background: var(--borda); margin: 0 4px; }
+.ytSub { margin: 0 0 10px; font-size: 13px; line-height: 1.5; color: var(--suave); } .ytSub b { color: var(--texto); }
+.ytCedo { margin-top: 16px; }
+.ytBarra { display: grid; grid-template-columns: minmax(0, 38%) 1fr 62px; align-items: center; gap: 12px; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px; background: none; text-align: left; font-size: 13px !important; }
+.ytBarra:hover, .ytBarra:focus-visible { background: var(--usuario); outline: none; }
+.ytNome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ytTrilho { position: relative; height: 14px; border-left: 1px solid var(--borda); }
+.ytCheia { position: absolute; inset: 0 auto 0 0; border-radius: 0 4px 4px 0; background: var(--laranja); }
+.ytBarra.abaixo .ytCheia { background: color-mix(in srgb, var(--suave) 60%, var(--cartao)); }
+.ytBarra.cedo .ytCheia { background: none; box-shadow: inset 0 0 0 1.5px var(--suave); }
+.ytMeta { position: absolute; z-index: 1; top: -4px; bottom: -4px; width: 2px; background: var(--texto); box-shadow: 0 0 0 1px var(--cartao); }
+.ytValor { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.ytDica { position: absolute; z-index: 5; right: 70px; width: min(300px, 80%); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--borda); background: var(--cartao); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); font-size: 12.5px; pointer-events: none; }
+.ytDica b { display: block; margin-bottom: 6px; } .ytDica span { display: flex; justify-content: space-between; gap: 12px; color: var(--suave); line-height: 1.6; } .ytDica em { font-style: normal; color: var(--texto); font-weight: 600; }
+.ytTabela { margin-top: 16px; font-size: 13px; } .ytTabela summary { cursor: pointer; color: var(--suave); } .ytTabela div { overflow-x: auto; }
+.ytTabela table { width: 100%; border-collapse: collapse; margin-top: 8px; } .ytTabela th, .ytTabela td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--borda); font-variant-numeric: tabular-nums; } .ytTabela th { font-weight: 600; color: var(--suave); } .ytTabela th:first-child, .ytTabela td:first-child { text-align: left; min-width: 180px; }
+@media (max-width: 700px) {
+  .ytBarra { grid-template-columns: 1fr 56px; gap: 3px 10px; } .ytNome { grid-column: 1 / -1; } .ytDica { right: 10px; }
+  .ytCorpo { flex-direction: column; }
+  .ytLista { width: auto; display: flex; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--borda); padding: 8px; }
+  .ytLista button { width: auto; flex: none; max-width: 190px; }
+  .ytCaixa header { flex-wrap: wrap; } .ytEstado { order: 9; flex-basis: 100%; } .ytEstado:empty { display: none; } .ytCaixa h2 { flex: 1; }
+  .ytCanal { padding: 12px; } .ytTopo { flex-wrap: wrap; } .ytTopo > div { flex-basis: calc(100% - 60px); overflow-wrap: anywhere; } .ytVideo em { max-width: 96px; }
+}

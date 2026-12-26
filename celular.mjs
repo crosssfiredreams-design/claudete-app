@@ -73,6 +73,11 @@ const PERMITIDO = [
   ['GET POST', /^\/api\/conversas$/],
   ['GET PATCH DELETE', /^\/api\/conversas\/[\w-]+$/],
   ['POST', /^\/api\/conversas\/[\w-]+\/(enviar|parar)$/],
+  ['GET POST', /^\/api\/fila$/],
+  ['POST', /^\/api\/fila\/f[a-z0-9]+\/(tirar|agora)$/],
+  ['POST', /^\/api\/papo\/[\w-]+\/(abrir|falar|fechar|imagem|imagem-errada|desfazer-nota)$/],
+  ['GET', /^\/api\/papo\/foto\/[a-f0-9]+\.(jpg|png|webp)$/],
+  ['GET', /^\/api\/lives$/], ['POST', /^\/api\/lives\/(ligar|desligar)$/],
   ['POST', /^\/api\/(anexo|tts|ouvir|ouvir\/preparar|voz\/corrigir)$/],
 ];
 const PASSES = new Set(['/icone-180.png', '/icone-512.png', '/icone.png']); // antes de entrar, só o desenho do ícone

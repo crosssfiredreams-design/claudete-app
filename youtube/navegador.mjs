@@ -4,7 +4,8 @@
 //     (antes de conectar, pelo CDP cru, porque com o aviso aberto o playwright nem conecta; e depois, a cada aviso novo);
 //  2) aba travada ou em branco → recarrega sozinha e espera o Studio voltar;
 //  3) conexão que não responde → tenta de novo (até 3 vezes).
-import { chromium } from 'playwright-core';
+// a peça que controla o navegador: a desta pasta ou a que já vem com a Claudete em ferramentas/
+const { chromium } = await import('playwright-core').catch(() => import('../ferramentas/node_modules/playwright-core/index.mjs')).catch(() => { throw new Error('falta a peça que controla o navegador (playwright-core)'); });
 
 export const PORTA_PADRAO = 9333;
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -99,6 +100,25 @@ export async function conectarOpera(porta = PORTA_PADRAO) {
     }
   }
   throw new Error('O Opera da Claudete não respondeu nem depois de destravar: ' + (ultimoErro?.message || '').split('\n')[0]);
+}
+
+// Fecha a janela de envio de vídeo do Studio do jeito certo: espera terminar de subir e de salvar e clica no ✕ (fica como rascunho).
+// Sair da página com ela aberta perde o rascunho e prende a aba no aviso "Sair do site?". Devolve true se não sobrou janela aberta.
+export async function sairDoEnvio(pagina, ms = 300000) {
+  const janela = pagina.locator('ytcp-uploads-dialog').filter({ visible: true }).first();
+  const aberta = () => pagina.evaluate(() => [...document.querySelectorAll('ytcp-uploads-dialog tp-yt-paper-dialog, ytcp-uploads-dialog #dialog')].some((e) => e.getClientRects().length)).catch(() => false);
+  if (!(await aberta())) return true;
+  const fim = Date.now() + ms;
+  for (let calmo = 0; calmo < 3 && Date.now() < fim;) { // 3 leituras seguidas sem "Salvando"/"Enviando 40%"
+    const t = await janela.innerText({ timeout: 3000 }).catch(() => '');
+    calmo = /Salvando|Enviando\s+\d+\s*%|Envio em \d+\s*%|\d+\s*%\s+enviad/i.test(t) ? 0 : calmo + 1;
+    await esperar(1000);
+  }
+  for (let i = 0; i < 3 && (await aberta()); i++) {
+    await pagina.locator('#ytcp-uploads-dialog-close-button, ytcp-uploads-dialog button[aria-label="Salvar e fechar"], ytcp-uploads-dialog #close-button').filter({ visible: true }).first().click({ timeout: 5000 }).catch(() => {});
+    await esperar(2500);
+  }
+  return !(await aberta());
 }
 
 // page.goto que tolera o "ERR_ABORTED" do Studio e confere se chegou

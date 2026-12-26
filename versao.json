@@ -1,14 +1,50 @@
 {
-  "versao": "2.1.0",
-  "data": "22/12/2026, 03:00:47",
+  "versao": "3.0.0",
+  "data": "26/12/2026, 14:55:48",
   "novidades": [
-    "📱 Celular: use a Claudete deste computador pelo iPhone ou Android. Clique em 📱 Celular na lateral e siga os passos até o QR code",
-    "🟧 Mascote: agora dá para clicar, segurar e arrastar ele pela tela; quando solta, ele cai, se amassa no chão e volta ao normal. Também ganhou mais falas e fica cada vez mais irritado se você insistir",
-    "🍫 Chocolate para o mascote: tem uma barrinha no canto da caixa de texto. Clique nela ou arraste um pedacinho até ele. Quanto mais come, mais feliz fica (e mais barrigudo!); em uns 5 minutos ele volta a ser magrinho",
-    "🤫 O mascote agora esconde um segredo… dizem que é melhor não insistir demais em cutucar ele",
-    "🤾 Agora dá para jogar o mascote para cima: ele sobe com o embalo, perde força e só depois cai."
+    "🗣️ Papo rápido: converse por voz com o mascote, em tela cheia. Clique no 🗣️ ao lado do microfone e fale: ele percebe quando você terminou, responde em voz alta e volta a ouvir. Tudo fica salvo na conversa, para continuar por texto ou mandar a Claudete fazer",
+    "🔊 Velocidade da voz: o papo rápido ganhou um controle só dele, no topo da tela (ou diga \"fala mais devagar\"). E a voz grátis do computador, que no Safari disparava acima de 1×, agora fala na velocidade escolhida",
+    "🎭 Papo rápido turbinado: escolha outras vozes grátis e o tom (de fininho a grandalhão), peça para ele pesquisar na internet e converse mesmo sem internet, se tiver as ferramentas de ⚙️ Configurações → Sem internet. Dizer \"fechar o papo\" no fim da frase também fecha. E o corretor do ditado não troca mais uma palavra por outra",
+    "🔇 As vozes naturais e da ElevenLabs não são mais bloqueadas pelo navegador no meio da conversa. E o papo rápido também fecha com \"fechar\", \"finalizar chat\" ou \"voltar pro chat de texto\"",
+    "Papo rápido: nova voz 🧸 Boneco animado (menu Voz), que muda de voz conforme a emoção e faz os personagens das histórias. E um quadro com fotos e pontos principais aparece ao lado do mascote quando ele explica algo; as fotos ficam guardadas no seu computador e voltam a aparecer mesmo sem internet.",
+    "📱 A tela da Claudete se atualiza sozinha quando sai novidade, no computador e no celular, sem perder a conversa nem o texto que você estava escrevendo. No celular, o menu ☰ também ganhou o botão 🔄 Atualizar a tela",
+    "📝 Papo rápido com memória: diga \"anota isso\" e o mascote salva na hora, na mesma memória que a Claudete do chat de texto usa. Ele mostra o que escreveu, e dá para desfazer. Ele também passou a enxergar as fotos que aparecem na tela, acha as fotos certas com mais facilidade e avisa quando não encontra",
+    "🏠 Sem internet, mais esperta: a Claudete reserva conta o andamento de verdade, consulta a memória, anota recados com 'anota isso', responde mais rápido e, quando o Claude volta, ele fica sabendo do que vocês conversaram",
+    "Vários chats ao mesmo tempo: enquanto a Claudete trabalha em um, você escreve, fala e pede outras coisas em outro. Ela avisa quando terminar",
+    "⏳ Mensagem mandada enquanto a Claudete ainda trabalha naquele chat não se perde: fica na fila e sai assim que ela termina. E o que você disser para deixar \"pra depois\" fica guardado: pergunte \"o que ficou pra depois?\" e escolha o que quer fazer",
+    "📡 A internet caiu no meio de um trabalho? A Claudete continua sozinha de onde parou quando a conexão volta, conferindo antes o que já estava pronto. Se mudou de ideia, é só tocar no ✕",
+    "Skill animado: estilo Anatomia ganhou um guia novo de ritmo, camadas, cura em etapas e loop",
+    "Skill animado: vídeos de Anatomia agora têm um modelo pronto, com mais camadas, letreiros, música e loop",
+    "✏️ Renomear chats: clique duas vezes em qualquer chat da lista (ou no título lá em cima), escreva o nome novo e aperte Enter. O chat fica no mesmo lugar e o nome não se perde nem com a Claudete trabalhando",
+    "Vídeos de anatomia: 10 modelos novos prontos na skill animado (bolha, prego, espinha, queimadura, farpa, martelada, mosquito, água-viva, osso quebrado e cárie)",
+    "Vídeos de Anatomia: 20 temas novos prontos para usar de base (tiro, flecha, dente de leite, anzol, picada de cobra e outros), com cenários, partes do corpo e cura já montados",
+    "Skill nova: motion. Cria vídeos estilo trailer, com texto dinâmico sincronizado com a narração, cenas 3D, transições e trilha sonora.",
+    "A skill motion agora faz vídeo em pé (9:16), com seis cenas novas.",
+    "A skill motion agora pergunta o formato do vídeo (em pé ou deitado) antes de começar.",
+    "Skill de anatomia aprendeu a contar a história de um osso quebrando no exercício, da fratura até a cura com tala",
+    "Skill animado (Anatomia): 40 temas novos prontos de exemplo, com ossos quebrados no treino, e regra de misturar os assuntos",
+    "Skill animado (Anatomia): passo a passo completo de um lote de vídeos, da escolha dos temas até a conferência final",
+    "A janela de escolher pasta agora pode ficar aberta o tempo que você precisar, sem dar erro",
+    "Se um envio para o YouTube parar no meio, o vídeo fica salvo como rascunho e a página não trava mais pedindo para atualizar",
+    "Canais: o vídeo programado muda sozinho para ✅ Postado quando vai ao ar, e a nova aba 📊 Desempenho compara a retenção dos vídeos num gráfico",
+    "Canais: conferir um canal com centenas de vídeos não para mais no meio",
+    "Skill nova: História no mapa. Faz vídeos longos de viagens e descobertas reais, com globo em 3D, rota no mapa, mapas antigos e escolhas do tipo \"e se?\".",
+    "📺 Canais: veja todos os seus canais do YouTube num lugar só, com o que está programado, o que já foi postado e o desempenho. Clique em 🔐 Entrar na conta, entre na sua conta do Google e depois em ↻ Buscar canais. A senha fica só no Google",
+    "🔴 Lives: deixe um vídeo repetindo 24 horas por dia em vários canais do YouTube ao mesmo tempo, com cada canal no seu vídeo. Escolha o vídeo, cole a chave de transmissão do seu canal e acompanhe tudo numa tela só. Se a internet cair, a live volta sozinha. A chave fica só no seu computador",
+    "Lateral mais limpa: a caixinha 🧰 Ferramentas tem uma setinha que esconde ou mostra a lista, e sobra mais espaço para as conversas"
   ],
   "historico": [
+    {
+      "versao": "2.1.0",
+      "data": "22/12/2026, 03:00:47",
+      "novidades": [
+        "📱 Celular: use a Claudete deste computador pelo iPhone ou Android. Clique em 📱 Celular na lateral e siga os passos até o QR code",
+        "🟧 Mascote: agora dá para clicar, segurar e arrastar ele pela tela; quando solta, ele cai, se amassa no chão e volta ao normal. Também ganhou mais falas e fica cada vez mais irritado se você insistir",
+        "🍫 Chocolate para o mascote: tem uma barrinha no canto da caixa de texto. Clique nela ou arraste um pedacinho até ele. Quanto mais come, mais feliz fica (e mais barrigudo!); em uns 5 minutos ele volta a ser magrinho",
+        "🤫 O mascote agora esconde um segredo… dizem que é melhor não insistir demais em cutucar ele",
+        "🤾 Agora dá para jogar o mascote para cima: ele sobe com o embalo, perde força e só depois cai."
+      ]
+    },
     {
       "versao": "2.0.1",
       "data": "21/12/2026, 23:56:33",

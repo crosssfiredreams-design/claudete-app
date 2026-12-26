@@ -71,25 +71,65 @@ function grupoData(t) {
   const d = (Date.now() - t) / 864e5;
   return d < 1 && new Date(t).getDate() === new Date().getDate() ? 'Hoje' : d < 2 ? 'Ontem' : d < 7 ? 'Últimos 7 dias' : d < 30 ? 'Últimos 30 dias' : 'Mais antigas';
 }
+const mandadas = new Map(); // chats que esta tela pôs para trabalhar: id -> quando. Terminou fora da tela? avisa
+let relogioLista = null;
 async function carregarLista() {
-  const l = await api('/api/conversas'); conversas = Array.isArray(l) ? l : []; // na primeira vez ainda não há pasta nem conversas
-  desenharLista();
+  clearTimeout(relogioLista);
+  const l = await api('/api/conversas').catch(() => null);
+  if (l) { conversas = Array.isArray(l) ? l : []; desenharLista(); } // na primeira vez ainda não há pasta nem conversas
+  for (const [id, desde] of l ? mandadas : []) {
+    const c = conversas.find((c) => c.id === id); if (c?.rodando) continue;
+    if (vezAqui?.id === id || Date.now() - desde < 3000) continue; mandadas.delete(id); // ainda chegando na tela, ou acabou de sair daqui
+    if (c && atual?.id !== id) { status(`✅ Terminei em “${c.titulo.slice(0, 50)}”`); avisarFim({ segundos: (Date.now() - desde) / 1000 }); }
+  }
+  if (conversas.some((c) => c.rodando) || mandadas.size) relogioLista = setTimeout(carregarLista, 4000);
+}
+// ---------- renomear: 2 cliques no chat da lista ou no título lá de cima ----------
+// conta os cliques aqui porque o 1º já abre o chat e redesenha a lista (o "dblclick" do navegador se perde)
+let editando = null, ultimoClique = {}, caraLista = '';
+const emEdicao = (onde) => !!editando?.isConnected && onde.contains(editando);
+function doisCliques(id) { const t = Date.now(), dois = ultimoClique.id === id && t - ultimoClique.t < 500; ultimoClique = dois ? {} : { id, t }; return dois; }
+function porTitulo(t) { if (!emEdicao($('#titulo'))) $('#titulo').textContent = t; }
+function renomear(id, onde) {
+  if (editando?.isConnected) return;
+  const conv = () => conversas.find((c) => c.id === id), antes = conv()?.titulo || atual?.titulo || '';
+  const campo = editando = el('input', 'renomear'); campo.value = antes; campo.maxLength = 120; campo.setAttribute('aria-label', 'Novo nome do chat');
+  const mostrar = (t, minha) => { if (conv()) conv().titulo = t; if (atual?.id === id) { atual.titulo = t; if (minha) atual.renomeada = true; }
+    porTitulo(atual?.titulo || 'Nova conversa');
+    for (const i of $('#lista').querySelectorAll('.item')) if (i.dataset.id === id) i.querySelector('.nome').textContent = t;
+    setTimeout(desenharLista, 400); }; // depois: refazer a lista agora engoliria o clique que a pessoa está dando em outro chat
+  let fim = false;
+  const acabar = async (vale) => {
+    if (fim) return; fim = true; editando = null;
+    const t = campo.value.replace(/\s+/g, ' ').trim();
+    if (!vale || !t || t === antes) { campo.remove(); return mostrar(antes); }
+    campo.remove(); mostrar(t, true);
+    const r = await api('/api/conversas/' + id, { method: 'PATCH', body: { titulo: t } }).catch(() => null);
+    if (!r || r.erro) { mostrar(antes); status('⚠️ Não consegui trocar o nome do chat. Tente de novo.'); }
+  };
+  campo.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); acabar(true); } else if (e.key === 'Escape') { e.preventDefault(); acabar(false); } };
+  campo.onclick = (e) => e.stopPropagation(); campo.onblur = () => acabar(true); // clicou fora: salva
+  onde.replaceChildren(campo); campo.focus(); campo.select();
 }
 function desenharLista() {
   const q = $('#busca').value.toLowerCase(), lista = $('#lista');
-  lista.innerHTML = '';
+  // refazer a lista apagaria o que a pessoa está escrevendo e engoliria o 2º clique: se nada mudou, só marca o chat aberto
+  const cara = JSON.stringify([q, conversas.map((c) => [c.id, c.titulo, !!c.rodando, grupoData(c.atualizado)])]);
+  if (emEdicao(lista) || cara === caraLista) { for (const i of lista.querySelectorAll('.item')) i.classList.toggle('ativo', i.dataset.id === atual?.id); return; }
+  caraLista = cara; lista.innerHTML = '';
   let grupo = '';
   for (const c of conversas.filter((c) => c.titulo.toLowerCase().includes(q))) {
     const g = grupoData(c.atualizado);
     if (g !== grupo) { lista.append(el('div', 'grupo', g)); grupo = g; }
     const it = el('div', 'item' + (atual?.id === c.id ? ' ativo' : ''));
+    it.dataset.id = c.id; it.title = c.titulo + '\n(clique duas vezes para renomear)';
     if (c.rodando) it.append(el('span', 'ponto'));
     it.append(el('span', 'nome', esc(c.titulo)));
     const del = el('button', 'del', '✕'); del.title = 'Apagar';
     del.onclick = async (e) => { e.stopPropagation(); if (!confirm(`Apagar "${c.titulo}"?`)) return;
       await api('/api/conversas/' + c.id, { method: 'DELETE' }); if (atual?.id === c.id) novaConversa(); else carregarLista(); };
     it.append(del);
-    it.onclick = () => abrir(c.id);
+    it.onclick = () => (doisCliques(c.id) ? renomear(c.id, it.querySelector('.nome')) : abrir(c.id));
     lista.append(it);
   }
 }
@@ -99,38 +139,72 @@ $('#menu').onclick = () => document.body.classList.toggle('semLateral');
 
 // resposta que esta tela acompanha de longe (a conexão caiu ou a conversa foi aberta no meio): { id, desde }
 let acompanhando = null;
+// a resposta que está chegando NESTA tela. Trocou de chat: ela continua no computador e a tela fica livre para o outro chat
+let vezAqui = null, abrindo = 0;
+function soltarVez() { if (!vezAqui) return; vezAqui = null; modoEnviando(false); pararFala(); }
 const avisarFim = (d) => window.dispatchEvent(new CustomEvent('claudete:terminou', { detail: d })); // quem toca o som é o aviso.js
 function novaConversa() {
-  atual = null; acompanhando = null; history.replaceState(null, '', '/');
-  $('#titulo').textContent = 'Nova conversa';
-  $('#mensagens').innerHTML = ''; $('#mensagens').append(vazioEl);
+  abrindo++; soltarVez(); atual = null; acompanhando = null; history.replaceState(null, '', '/'); dispatchEvent(new Event('claudete:chat'));
+  porTitulo('Nova conversa');
+  $('#mensagens').innerHTML = ''; $('#mensagens').append(vazioEl); desenhado = ''; seguir(true);
   carregarLista(); $('#entrada').focus();
 }
 async function abrir(id) {
-  const c = await api('/api/conversas/' + id);
+  const minha = ++abrindo, c = await api('/api/conversas/' + id); if (minha !== abrindo) return; // já foi para outro chat
   if (c.erro) return novaConversa();
-  atual = c; history.replaceState(null, '', '#' + id);
-  $('#titulo').textContent = c.titulo;
-  const box = $('#mensagens'); box.innerHTML = '';
-  for (const m of c.mensagens) box.append(m.papel === 'usuario' ? bolhaUsuario(m.texto) : blocoAssistente(m));
-  if (c.rodando) box.append(el('div', 'msg assistente', '<div class="aviso">Ainda rodando… atualizando quando terminar.</div>'));
-  rolar(true); desenharLista();
+  conferirRolagem(); const mesmo = atual?.id === id, igual = JSON.stringify(c.mensagens) + !!c.rodando;
+  soltarVez(); atual = c; history.replaceState(null, '', '#' + id); dispatchEvent(new Event('claudete:chat'));
+  porTitulo(c.titulo);
+  if (!mesmo || desenhado !== igual) { // nada mudou desde a última olhada: a tela fica quieta
+  const box = $('#mensagens'), lendoAcima = mesmo && !seguindo ? box.scrollTop : null, antes = mesmo ? guardarTela(box) : null; box.innerHTML = '';
+  c.mensagens.forEach((m, i) => { // o que foi falado no papo rápido (papo.js) aparece marcado
+    if (m.papo && !c.mensagens[i - 1]?.papo) box.append(el('div', 'papoMarca', '🗣️ Papo por voz com o mascote'));
+    const e = m.retomada ? el('div', 'papoMarca', '📡 A internet voltou: continuando de onde parou') : m.papel === 'usuario' ? bolhaUsuario(m.texto) : blocoAssistente(m, c.mensagens[i - 1]?.texto); if (m.papo) e.classList.add('doPapo'); box.append(e);
+    if (m.papo && c.mensagens[i + 1] && !c.mensagens[i + 1].papo) box.append(el('div', 'papoMarca', '✍️ Continuou por texto'));
+  });
+  if (c.rodando) { const d = el('div', 'msg assistente', '<div class="aviso">Ainda trabalhando… <button class="chip pararDaqui">■ Parar</button></div>'); d.querySelector('button').onclick = (e) => { e.target.disabled = true; api(`/api/conversas/${id}/parar`, { method: 'POST' }); }; box.append(d); }
+  if (antes) devolverTela(box, antes); desenhado = igual;
+  if (lendoAcima === null) rolar(true); else { box.scrollTop = lendoAcima; ultimoTopo = box.scrollTop; mostrarIrFim(); }
+  }
+  desenharLista();
   if (acompanhando?.id !== id) acompanhando = null;
   if (c.rodando) { acompanhando ||= { id, desde: Date.now() }; setTimeout(() => atual?.id === id && !enviando && abrir(id), 2500); }
-  else if (acompanhando) { const { desde } = acompanhando; acompanhando = null; avisarFim({ segundos: (Date.now() - desde) / 1000, erro: c.mensagens.at(-1)?.partes?.at(-1)?.tipo === 'aviso' }); }
+  else if (acompanhando) { const { desde } = acompanhando; acompanhando = null; mandadas.delete(id); carregarLista(); avisarFim({ segundos: (Date.now() - desde) / 1000, erro: c.mensagens.at(-1)?.partes?.at(-1)?.tipo === 'aviso' }); }
 }
-$('#titulo').ondblclick = async () => {
-  if (!atual) return;
-  const t = prompt('Novo nome da conversa:', atual.titulo); if (!t) return;
-  atual = await api('/api/conversas/' + atual.id, { method: 'PATCH', body: { titulo: t } });
-  $('#titulo').textContent = atual.titulo; carregarLista();
-};
+$('#titulo').onclick = () => { if (atual && doisCliques('titulo')) renomear(atual.id, $('#titulo')); };
 
 // ---------- mensagens ----------
 const vazioEl = $('#vazio');
+// O chat só desce sozinho enquanto a pessoa está no fim. Subiu um pouquinho ou abriu um cartão: para de seguir, até ela voltar ao fim.
+let seguindo = true, ultimoTopo = 0, desenhado = '';
+const irFim = el('button', 'irFim', '↓ Ir para o fim'); irFim.type = 'button'; irFim.hidden = true; irFim.onclick = () => rolar(true);
+const faixaIrFim = el('div', 'faixaIrFim'); faixaIrFim.append(irFim); $('#mensagens').after(faixaIrFim);
+const faltaFim = () => { const b = $('#mensagens'); return b.scrollHeight - b.scrollTop - b.clientHeight; };
+const mostrarIrFim = () => { irFim.hidden = seguindo || faltaFim() < 40; };
+function seguir(on) { seguindo = on; mostrarIrFim(); }
+function conferirRolagem() { // descobre pela posição se foi a pessoa que subiu ou voltou ao fim
+  const topo = $('#mensagens').scrollTop, falta = faltaFim();
+  if (topo < ultimoTopo - 1 && falta > 2) seguindo = false; else if (topo > ultimoTopo && falta <= 24) seguindo = true;
+  ultimoTopo = topo; mostrarIrFim();
+}
+$('#mensagens').addEventListener('scroll', conferirRolagem, { passive: true });
+$('#mensagens').addEventListener('wheel', (e) => { const b = $('#mensagens'); if (e.deltaY < 0 && b.scrollHeight > b.clientHeight) seguir(false); }, { passive: true });
+$('#mensagens').addEventListener('click', (e) => { if (e.target.closest('summary, .mais')) seguir(false); }); // abriu um cartão para ler
 function rolar(forcar) {
-  const b = $('#mensagens');
-  if (forcar || b.scrollHeight - b.scrollTop - b.clientHeight < 160) b.scrollTop = b.scrollHeight;
+  const b = $('#mensagens'); conferirRolagem(); if (forcar) seguindo = true;
+  if (seguindo) { b.scrollTop = b.scrollHeight; ultimoTopo = b.scrollTop; }
+  mostrarIrFim();
+}
+// redesenhar a mesma conversa sem fechar o que está aberto nem recarregar imagem (senão o texto pula)
+function guardarTela(box) {
+  const midia = new Map();
+  for (const m of box.querySelectorAll('.preview')) { const s = m.getAttribute('src'); midia.set(s, [...(midia.get(s) || []), m]); }
+  return { midia, abertos: new Set([...box.querySelectorAll('details[open][data-id]')].map((d) => d.dataset.id)), galerias: new Set([...box.querySelectorAll('.galeria.aberta .mini')].map((m) => m.dataset.id)) };
+}
+function devolverTela(box, { midia, abertos, galerias }) {
+  for (const d of box.querySelectorAll('details[data-id]')) if (abertos.has(d.dataset.id)) d.open = true;
+  for (const g of box.querySelectorAll('.galeria')) if (galerias.has(g.querySelector('.mini')?.dataset.id)) { g.classList.add('aberta'); atualizarGaleria(g); }
+  for (const m of box.querySelectorAll('.preview')) { const velha = midia.get(m.getAttribute('src'))?.shift(); if (velha) m.replaceWith(velha); }
 }
 function bolhaUsuario(t) { const m = el('div', 'msg usuario'); m.append(el('div', 'bolha', esc(t) + midias(t))); return m; }
 
@@ -206,18 +280,18 @@ document.addEventListener('keydown', (e) => {
 });
 document.addEventListener('click', (e) => { if (e.target.matches?.('#mensagens img.preview')) abrirVisor(e.target); });
 
-function blocoAssistente(m) {
+function blocoAssistente(m, pedido) {
   const box = el('div', 'msg assistente'), corpo = el('div', 'corpo');
   for (const p of m.partes) {
     if (p.tipo === 'texto') { const t = el('div'); preencherTexto(t, p.texto); corpo.append(t); }
     else if (p.tipo === 'ferramenta') colocarFerramenta(corpo, p);
     else if (p.tipo === 'aviso') corpo.append(el('div', 'aviso', esc(ptErro(p.texto))));
   }
-  box.append(corpo); box.append(rodapeMsg(m));
+  box.append(corpo); box.append(rodapeMsg(m, pedido));
   return box;
 }
 function textoFalado(m) { return m.partes.filter((p) => p.tipo === 'texto').map((p) => p.texto).join('\n\n'); }
-function rodapeMsg(m) {
+function rodapeMsg(m, pedido) {
   const meta = el('div', 'meta');
   if (m.duracao) meta.append(el('span', '', `${(m.duracao / 1000).toFixed(1)}s`));
   if (m.custo) meta.append(el('span', '', `US$ ${m.custo.toFixed(4)}`));
@@ -244,6 +318,7 @@ function desenharAnexos() {
     const x = el('button', '', '✕'); x.title = 'Remover'; x.onclick = () => { anexos = anexos.filter((b) => b !== a); desenharAnexos(); };
     c.append(x); box.append(c);
   }
+  botaoEnviar();
 }
 function anexar(files) {
   for (const f of files) {
@@ -275,7 +350,7 @@ async function textoComAnexos(texto) {
 }
 
 // ---------- enviar ----------
-let foiDitado = false, pediuParar = false; // foiDitado: o que está na caixa veio do microfone
+let foiDitado = false; // foiDitado: o que está na caixa veio do microfone
 // mensagem ditada: acentos, palavras repetidas/grudadas… Qualquer problema (sem internet, demora) = vai como foi falada
 async function corrigirDitado(texto) {
   if (texto.split(/\s+/).length < 3 || /^local:/.test($('#modelo').value) || navigator.onLine === false) return texto;
@@ -293,45 +368,53 @@ async function enviar(texto) {
   }
   const ditada = texto === undefined && foiDitado;
   texto = (texto ?? $('#entrada').value).trim();
-  if ((!texto && !anexos.length) || enviando) return;
+  if (!texto && !anexos.length) return;
+  if (enviando || acompanhando) { // este chat ainda trabalha: entra na fila dele, sem perder o texto
+    const conv = atual?.id; if (!conv) return;
+    foiDitado = false; $('#entrada').value = ''; ajustar(); const inteiro = await textoComAnexos(ditada && !pref.semCorrecao ? await corrigirDitado(texto) : texto), r = inteiro ? await FILA.criar(inteiro, conv) : { erro: 'vazio' };
+    if (r.erro) { const c = $('#entrada'); c.value = c.value ? texto + ' ' + c.value : texto; ajustar(); }
+    return status(r.erro ? '⚠️ Não consegui pôr na fila: ' + ptErro(r.erro) : '⏳ Está na fila. Começo assim que terminar aqui.');
+  }
   const falado = texto; foiDitado = false;
   texto = await textoComAnexos(texto);
   if (!texto) return;
   pararFala();
   if (!atual) { atual = await api('/api/conversas', { method: 'POST' }); history.replaceState(null, '', '#' + atual.id); atual.mensagens = []; }
   $('#entrada').value = ''; ajustar();
-  vazioEl.remove();
+  vazioEl.remove(); desenhado = '';
   const box = $('#mensagens');
   let bolha = bolhaUsuario(texto); box.append(bolha);
   const msgEl = el('div', 'msg assistente'), corpo = el('div', 'corpo');
   const pens = el('div', 'pensando', '<i></i><i></i><i></i>');
   corpo.append(pens); msgEl.append(corpo); box.append(msgEl); rolar(true);
-  modoEnviando(true); pediuParar = false;
+  abrindo++; const vez = vezAqui = { id: atual.id, parar: false }, aqui = () => vezAqui === vez, acabou = () => { if (aqui()) { vezAqui = null; modoEnviando(false); } }; mandadas.set(vez.id, Date.now());
+  modoEnviando(true); dispatchEvent(new Event('claudete:chat'));
   const inicio = Date.now(); let deuErro = false;
   if (ditada && falado && !pref.semCorrecao) {
     status('✍️ Corrigindo o que você falou…');
-    const certo = await corrigirDitado(falado); status('');
-    if (pediuParar) { // apertou ■ antes de ir: a mensagem volta para a caixa
-      bolha.remove(); msgEl.remove(); modoEnviando(false); foiDitado = true;
+    const certo = await corrigirDitado(falado); if (aqui()) status('');
+    if (vez.parar) { // apertou ■ antes de ir: a mensagem volta para a caixa
+      bolha.remove(); msgEl.remove(); acabou(); mandadas.delete(vez.id); foiDitado = true;
       const c = $('#entrada'); c.value = c.value ? texto + ' ' + c.value : texto; ajustar(); return;
     }
-    if (certo !== falado) { texto = certo + texto.slice(falado.length); const nova = bolhaUsuario(texto); bolha.replaceWith(nova); bolha = nova; rolar(true); }
+    if (certo !== falado) { texto = certo + texto.slice(falado.length); const nova = bolhaUsuario(texto); bolha.replaceWith(nova); bolha = nova; rolar(); }
   }
-  if (atual.mensagens.length === 0) { $('#titulo').textContent = texto.slice(0, 60); }
+  if (aqui() && atual.mensagens.length === 0) { porTitulo(atual.renomeada ? atual.titulo : texto.slice(0, 60)); }
 
   const msg = { papel: 'assistente', partes: [] };
   let textoAtual = null, divAtual = null;
   const cartoes = {};
-  const r = await fetch(`/api/conversas/${atual.id}/enviar`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ texto, modo: $('#modo').value, modelo: $('#modelo').value }) });
-  if (r.status === 409) { modoEnviando(false); return abrir(atual.id); } // ainda trabalhando na resposta anterior: mostra e acompanha
-  if (!r.ok) { corpo.innerHTML = `<div class="aviso">${esc(ptErro((await r.json()).erro) || 'Deu erro.')}</div>`; modoEnviando(false); window.dispatchEvent(new Event('claudete:erro')); return; }
+  const r = await fetch(`/api/conversas/${vez.id}/enviar`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ texto, modo: $('#modo').value, modelo: $('#modelo').value, ditado: ditada && !texto.startsWith(falado) ? falado : undefined }) });
+  if (r.status === 409) { const f = await FILA.criar(texto, vez.id); if (!aqui()) return; acabou(); if (f.erro) { $('#entrada').value = texto; ajustar(); } else status('⏳ Está na fila. Começo assim que terminar aqui.'); return abrir(vez.id); } // ainda trabalhando (ex.: pedido feito no celular): entra na fila e acompanha
+  if (!r.ok) { corpo.innerHTML = `<div class="aviso">${esc(ptErro((await r.json()).erro) || 'Deu erro.')}</div>`; mandadas.delete(vez.id); acabou(); window.dispatchEvent(new Event('claudete:erro')); return; }
   carregarLista();
 
-  const lendo = pref.lerResp || modoConversa ? novaLeitura() : null; // começa a falar já nas primeiras frases
+  const lendo = aqui() && (pref.lerResp || modoConversa) ? novaLeitura() : null; // começa a falar já nas primeiras frases
   const leitor = r.body.getReader(), dec = new TextDecoder();
   let buf = '';
   const evento = (o) => {
+    if (!aqui()) return; // a pessoa foi para outro chat: a resposta fica guardada na conversa
     if (o.t === 'delta') {
       if (!textoAtual) { textoAtual = { tipo: 'texto', texto: '' }; msg.partes.push(textoAtual); divAtual = el('div'); corpo.insertBefore(divAtual, pens); }
       textoAtual.texto += o.texto; preencherTexto(divAtual, textoAtual.texto);
@@ -355,7 +438,7 @@ async function enviar(texto) {
       pens.remove();
       if (o.erro) { deuErro = true; corpo.append(el('div', 'aviso', esc(ptErro(o.erro)))); window.dispatchEvent(new Event('claudete:erro')); }
       msg.custo = o.custo; msg.duracao = o.duracao;
-      msgEl.append(rodapeMsg(msg));
+      msgEl.append(rodapeMsg(msg, texto));
     }
     rolar();
   };
@@ -369,27 +452,31 @@ async function enviar(texto) {
   } catch (e) {
     // a conexão com a página caiu, mas o Claude continua trabalhando no servidor:
     // reabre a conversa, que mostra "Ainda rodando…" e se atualiza sozinha até terminar
+    if (!aqui()) return void carregarLista();
     lendo?.terminar(() => {});
-    modoEnviando(false);
-    acompanhando = { id: atual.id, desde: inicio };
-    return abrir(atual.id);
+    acabou();
+    acompanhando = { id: vez.id, desde: inicio };
+    return abrir(vez.id);
   }
   pens.remove();
-  modoEnviando(false);
-  atual = await api('/api/conversas/' + atual.id);
-  $('#titulo').textContent = atual.titulo; carregarLista();
+  if (!aqui()) { window.dispatchEvent(new Event('claudete:resposta')); return void carregarLista(); } // quem avisa que terminou é a lista
+  acabou(); mandadas.delete(vez.id);
+  const salva = await api('/api/conversas/' + vez.id); if (atual?.id === vez.id && !salva.erro) { atual = salva; porTitulo(atual.titulo); }
+  carregarLista();
   window.dispatchEvent(new Event('claudete:resposta')); // ex.: o 📊 Uso se atualiza
-  acompanhando = null;
-  if (!pediuParar) avisarFim({ segundos: (Date.now() - inicio) / 1000, erro: deuErro, lido: !!lendo });
+  if (atual?.id === vez.id && !salva.rodando) acompanhando = null;
+  if (!vez.parar) avisarFim({ segundos: (Date.now() - inicio) / 1000, erro: deuErro, lido: !!lendo });
   if (lendo) lendo.terminar(() => modoConversa && ouvir());
-  else if (modoConversa) ouvir();
+  else if (modoConversa && atual?.id === vez.id) ouvir();
 }
 function modoEnviando(on) {
-  enviando = on;
-  const b = $('#enviar'); b.classList.toggle('parar', on); b.textContent = on ? '■' : '↑'; b.title = on ? 'Parar' : 'Enviar (Enter)';
+  enviando = on; botaoEnviar();
 }
-$('#enviar').onclick = () => (enviando ? (pediuParar = true, api(`/api/conversas/${atual.id}/parar`, { method: 'POST' })) : enviar());
-const ajustar = () => { const t = $('#entrada'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+// trabalhando e com a caixa vazia: ■ para. Com algo escrito: ↑ põe na fila deste chat
+const vaiParar = () => enviando && !$('#entrada').value.trim() && !anexos.length;
+function botaoEnviar() { const b = $('#enviar'), p = vaiParar(); b.classList.toggle('parar', p); b.textContent = p ? '■' : '↑'; b.title = p ? 'Parar' : enviando ? 'Pôr na fila deste chat (Enter)' : 'Enviar (Enter)'; }
+$('#enviar').onclick = () => { if (!vaiParar()) return enviar(); if (vezAqui) { vezAqui.parar = true; api(`/api/conversas/${vezAqui.id}/parar`, { method: 'POST' }); } };
+const ajustar = () => { const t = $('#entrada'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; botaoEnviar(); };
 $('#entrada').oninput = ajustar;
 $('#entrada').onkeydown = (e) => { if (e.key === 'Enter' && !NO_CELULAR && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviar(); } };
 
@@ -445,6 +532,13 @@ function novoLugar(velho, novo, m) {
   for (const d of [0, 1, -1, 2, -2]) { const w = n[v.length - 1 + d]; if (alvo && w && semAcento(w[0]) === alvo) return w.index + w[0].length; }
   return null;
 }
+const ajudaMic = (erro) => (erro === 'offline' ? 'não consegui escrever o que você falou. Tente de novo.' : (NO_CELULAR ? AJUDA_MIC_CELULAR : NO_WINDOWS ? AJUDA_MIC_WINDOWS : {
+  'not-allowed': 'o Safari bloqueou o microfone. Vá em Safari → Settings → Websites → Microphone e escolha "Allow" para localhost. Depois recarregue a página.',
+  'service-not-allowed': 'o Ditado do Mac está desligado. Ligue em System Settings → Keyboard → Dictation, depois recarregue a página.',
+  'audio-capture': 'nenhum microfone encontrado. Confira em System Settings → Sound → Input.',
+  'network': 'o reconhecimento de voz precisa de internet. Confira a conexão.',
+  'language-not-supported': 'português (Brasil) não está no Ditado. Adicione em System Settings → Keyboard → Dictation → Languages → Edit.',
+})[erro] || erro);
 let ultimoDitado = '';
 let preparandoMic = false;
 // ditado do navegador; sem ele (ou sem internet, quando ele depende dela), o que a pessoa baixou em ⚙️ Configurações
@@ -457,7 +551,7 @@ function ouvir() {
   if (!Ditado) { // sem o reconhecimento do navegador, o ditado do próprio sistema escreve na caixa
     $('#entrada').focus(); status('🎤 Este navegador não tem ditado. Use o do computador: ' + (NO_WINDOWS ? 'aperte Windows + H' : 'aperte a tecla do microfone (F5)') + ' e fale. Ou abra a Claudete no ' + NAVEGADOR + '.'); return;
   }
-  if (ouvindo || enviando || preparandoMic) return;
+  if (ouvindo || (enviando && modoConversa) || preparandoMic) return;
   if (rec?.ocupado?.()) { preparandoMic = true; rec.esperar().then(() => { preparandoMic = false; ouvir(); }); return; } // ainda escrevendo a frase anterior
   if (!rec) { preparandoMic = true; (NO_CELULAR ? Promise.resolve() : liberarMic()).then(() => { preparandoMic = false; rec = new Ditado(); ouvir(); }); return; }
   // reaproveita o mesmo reconhecedor: criar um novo a cada clique faz o Safari pedir permissão de novo
@@ -591,15 +685,8 @@ function ouvir() {
       ditadoCaiu = true;
       if (qualDitado() === DitadoOffline) { try { rec.abort?.(); } catch {} rec.onend = rec.onresult = null; ouvindo = false; rec = new DitadoOffline(); return ouvir(); }
     }
-    const ajuda = (NO_CELULAR ? AJUDA_MIC_CELULAR : NO_WINDOWS ? AJUDA_MIC_WINDOWS : {
-      'not-allowed': 'o Safari bloqueou o microfone. Vá em Safari → Settings → Websites → Microphone e escolha "Allow" para localhost. Depois recarregue a página.',
-      'service-not-allowed': 'o Ditado do Mac está desligado. Ligue em System Settings → Keyboard → Dictation, depois recarregue a página.',
-      'audio-capture': 'nenhum microfone encontrado. Confira em System Settings → Sound → Input.',
-      'network': 'o reconhecimento de voz precisa de internet. Confira a conexão.',
-      'language-not-supported': 'português (Brasil) não está no Ditado. Adicione em System Settings → Keyboard → Dictation → Languages → Edit.',
-    })[e.error];
     ouvindo = false; marcarOuvindo(false);
-    status('Microfone: ' + (e.error === 'offline' ? 'não consegui escrever o que você falou. Tente de novo.' : ajuda || e.error));
+    status('Microfone: ' + ajudaMic(e.error));
   };
   rec.onend = () => { if (ouvindo && modoConversa && !enviando) { recomecar(); try { rec.start(); } catch {} } else if (ouvindo) marcarOuvindo(false); };
   rec.start(); marcarOuvindo(true);
@@ -619,8 +706,22 @@ $('#conversaVoz').onclick = () => {
 // Controles no tocador (⏸ ⏭ ⏹, velocidade, voz) e por voz ("para de ler", "repete", "mais rápido").
 let audioEl = null, uttAtual = null;
 let filaFala = [], falaAtual = null, pausadoFala = false, esperandoMais = false, aoAcabarFala = null, geracaoFala = 0, leituraAtual = null, elevenFalhou = false;
-const VELOCIDADES = [0.8, 1, 1.15, 1.3, 1.5, 1.75, 2];
-const vel = () => pref.velFala || 1;
+const VELOCIDADES = [0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
+let noPapo = false; // o papo rápido tem velocidade, voz e tom próprios (papo.js liga e desliga)
+let papoVozMac = '', papoVozLocal = '', papoTom = 1;
+// 🧸 voz de boneco animado: a frase chega com uma marca ("[bravo] …") que muda tom, velocidade e volume; vale até a próxima marca
+let papoBoneco = false, emocaoFala = 'normal';
+const EMOCOES = { normal: [1.35, 1, 1], animado: [1.6, 1.12, 1], bravo: [0.8, 1.1, 1], triste: [1.05, 0.85, 0.85], segredo: [1.2, 0.88, 0.5], narrador: [1, 1, 1], fininho: [1.95, 1.08, 1], grosso: [0.55, 0.95, 1], monstro: [0.1, 0.85, 1] };
+const MARCA_VOZ = /\[([a-z]+)\]\s*/g, semMarcas = (t) => t.replace(MARCA_VOZ, '');
+const vel = () => (noPapo ? pref.velPapo : pref.velFala) || 1;
+// O Safari exagera: pedir 1,5× fala a 2,6×. Tabela medida com testes/medir-velocidade.mjs: [velocidade real, o que pedir a ele]
+const SAFARI = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg/.test(navigator.userAgent);
+const REAL_SAFARI = [[0.8, 0.6], [0.87, 0.7], [0.95, 0.85], [1, 1], [1.48, 1.15], [1.89, 1.3], [2.57, 1.5]];
+function taxaVoz(v) {
+  if (!SAFARI) return v;
+  const i = REAL_SAFARI.findIndex(([r]) => r >= v); if (i <= 0) return REAL_SAFARI.at(i)[1];
+  const [r0, p0] = REAL_SAFARI[i - 1], [r1, p1] = REAL_SAFARI[i]; return p0 + (p1 - p0) * (v - r0) / (r1 - r0);
+}
 // volume da narração (0 a 1), barrinha no topo; vale pra voz do Mac, ElevenLabs e voz local
 const vol = () => (typeof pref.volFala === 'number' ? pref.volFala : 1);
 function aplicarVolume(v) {
@@ -668,13 +769,14 @@ function limparParaFala(t) {
     .replace(/\n+/g, '. ').replace(/([.!?:;,])(\s*[.,])+/g, '$1').replace(/^[\s.,]+/, '').replace(/\s{2,}/g, ' ').replace(/\s+([.,!?;:])/g, '$1').trim();
 }
 function enfileirarFala(texto) {
-  const t = limparParaFala(texto || '');
-  if (!/[\p{L}\p{N}]/u.test(t)) return;
-  let frases = t.split(/(?<=[.!?…])\s+/); // só corta em pontuação seguida de espaço ("video.mp4" fica inteiro)
-  if (usaEleven()) { // ElevenLabs: blocos maiores = menos pedidos e entonação melhor
+  const t = limparParaFala(texto || ''), boneco = noPapo && papoBoneco;
+  if (!/[\p{L}\p{N}]/u.test(boneco ? semMarcas(t) : t)) { if (boneco) for (const m of t.matchAll(MARCA_VOZ)) emocaoFala = m[1]; return; }
+  let frases = t.split(boneco ? /(?<=[.!?…])\s+|(?=\[[a-z]+\])/ : /(?<=[.!?…])\s+/); // só corta em pontuação seguida de espaço ("video.mp4" fica inteiro)
+  if (usaEleven() && !noPapo) { // (no papo vai frase a frase, para responder logo) ElevenLabs: blocos maiores = menos pedidos e entonação melhor
     const blocos = []; for (const f of frases) { if (blocos.length && (blocos.at(-1) + f).length < 320) blocos[blocos.length - 1] += ' ' + f; else blocos.push(f); }
     frases = blocos;
   }
+  if (boneco) frases = frases.map((f) => { for (const m of f.matchAll(MARCA_VOZ)) emocaoFala = m[1]; f = semMarcas(f); return /[\p{L}\p{N}]/u.test(f) ? `[${emocaoFala}] ${f}` : ''; });
   filaFala.push(...frases.map((f) => f.trim()).filter(Boolean));
   if (!falaAtual && !pausadoFala) tocarProxima();
   mostrarPlayer();
@@ -688,9 +790,9 @@ function tocarProxima() {
 const cacheEleven = new Map();
 let avisouVozGratis = false;
 function pedirEleven(t, motor = $('#motorVoz').value) {
-  const chave = motor + '|' + t;
+  const vozLocal = noPapo && motor === 'local' && papoVozLocal || undefined, chave = motor + '|' + (vozLocal || '') + '|' + t;
   if (!cacheEleven.has(chave)) {
-    const p = fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto: t, motor }) })
+    const p = fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto: t, motor, vozLocal }) })
       .then(async (r) => { if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erro || 'erro ' + r.status);
         if (motor === 'eleven' && r.headers.get('X-Voz') === 'local') { // o servidor já trocou pela voz offline
           cacheEleven.delete(chave);
@@ -706,7 +808,7 @@ function pedirEleven(t, motor = $('#motorVoz').value) {
 function vozMac() {
   const vs = speechSynthesis.getVoices().filter((v) => /^pt/i.test(v.lang || ''));
   const br = vs.filter((v) => /BR/i.test(v.lang));
-  return vs.find((v) => v.voiceURI === pref.vozMac) || br.find((v) => /premium|enhanced|aprimorad|melhorad|natural/i.test(v.voiceURI + v.name))
+  return (noPapo && vs.find((v) => v.voiceURI === papoVozMac)) || vs.find((v) => v.voiceURI === pref.vozMac) || br.find((v) => /premium|enhanced|aprimorad|melhorad|natural/i.test(v.voiceURI + v.name))
     || br.find((v) => /Francisca|Antonio|Luciana|Felipe/.test(v.name)) || br[0] || vs[0] || null;
 }
 function tocarItem(t) {
@@ -717,7 +819,12 @@ function tocarItem(t) {
     pedirEleven(t).then((url) => {
       if (g !== geracaoFala) return;
       audioEl = novoAudio(url); audioEl.playbackRate = vel(); audioEl.volume = vol(); audioEl.onended = seguir;
-      audioEl.play().catch((e) => { status('Não consegui tocar o áudio: ' + ptErro(e.message)); });
+      audioEl.play().catch((e) => {
+        if (g !== geracaoFala || pausadoFala || e.name === 'AbortError') return; // só foi interrompido
+        audioEl = null; elevenFalhou = true; // o navegador bloqueou o som: segue com a voz do computador, sem ficar mudo
+        if (!noPapo) status('🔊 O navegador bloqueou esta voz: lendo com a do computador. Clique na página e ela volta na próxima leitura.');
+        falarMac(t, seguir);
+      });
       if (filaFala[0]) pedirEleven(filaFala[0]).catch(() => {}); // já prepara a próxima
     }, (e) => {
       if (g !== geracaoFala) return;
@@ -731,16 +838,18 @@ function falarMac(t, fim) {
     falarMac.esperou = true; const g = geracaoFala;
     return setTimeout(() => g === geracaoFala && falarMac(t, fim), 600);
   }
+  const emocao = noPapo && papoBoneco && /^\[([a-z]+)\]/.exec(t)?.[1], [tom, ritmo, forca] = emocao ? EMOCOES[emocao] || EMOCOES.normal : [1, 1, 1];
+  if (emocao) { t = semMarcas(t); dispatchEvent(new CustomEvent('claudete:emocao', { detail: emocao })); }
   const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR';
   const v = vozMac(); if (v) u.voice = v;
   else if (!falarMac.avisou) { falarMac.avisou = true; status('⚠️ Não achei voz em português — escolha ElevenLabs em "Voz" ou ' + (NO_WINDOWS ? 'abra a Claudete no Edge.' : 'baixe a Luciana (ver dica).')); }
-  u.rate = vel(); u.volume = vol(); u.onend = fim; u.onerror = fim;
+  if (noPapo) u.pitch = Math.max(0.1, Math.min(2, papoTom * tom)); u.rate = taxaVoz(vel() * ritmo); u.volume = vol() * forca; u.onend = fim; u.onerror = fim;
   uttAtual = u; // o Safari perde o "onend" se a fala não estiver guardada em algum lugar
   speechSynthesis.speak(u);
 }
 function calar() { geracaoFala++; speechSynthesis.cancel(); if (audioEl) { audioEl.onended = null; audioEl.pause(); } }
 function pararFala() {
-  calar(); audioEl = null; filaFala = []; falaAtual = null; pausadoFala = false; esperandoMais = false; aoAcabarFala = null; leituraAtual = null;
+  calar(); audioEl = null; filaFala = []; falaAtual = null; pausadoFala = false; esperandoMais = false; aoAcabarFala = null; leituraAtual = null; emocaoFala = 'normal';
   mostrarPlayer();
 }
 function pausarFala(pausar = !pausadoFala) {
@@ -755,10 +864,10 @@ function pausarFala(pausar = !pausadoFala) {
 function pularFala() { calar(); audioEl = null; pausadoFala = false; tocarProxima(); }
 function mudarVelocidade(passo) {
   const i = VELOCIDADES.findIndex((v) => v >= vel());
-  pref.velFala = VELOCIDADES[Math.max(0, Math.min(VELOCIDADES.length - 1, (i < 0 ? 1 : i) + passo))]; guardar(); aplicarVelocidade();
+  pref[noPapo ? 'velPapo' : 'velFala'] = VELOCIDADES[Math.max(0, Math.min(VELOCIDADES.length - 1, (i < 0 ? 1 : i) + passo))]; guardar(); aplicarVelocidade();
 }
 function aplicarVelocidade() {
-  $('#pVel').value = String(vel());
+  if (!noPapo) $('#pVel').value = String(vel());
   if (audioEl) audioEl.playbackRate = vel();
   else if (falaAtual && !pausadoFala) { calar(); tocarItem(falaAtual); } // a voz do Mac só muda recomeçando a frase
 }
@@ -787,7 +896,7 @@ function novaLeitura() {
     if (((p.texto.match(/```/g) || []).length) % 2) resto = resto.slice(0, Math.max(0, resto.lastIndexOf('```'))); // bloco de código ainda aberto
     let fim = -1, fimPar = -1;
     for (const m of resto.matchAll(/[.!?…:](?=\s)|\n/g)) { fim = m.index + m[0].length; if (m[0] === '\n' && resto[m.index - 1] === '\n') fimPar = fim; }
-    if (usaEleven() && fim < 280) fim = fimPar; // ElevenLabs: espera fechar o parágrafo (ou juntar um bom pedaço)
+    if (usaEleven() && !noPapo && fim < 280) fim = fimPar; // ElevenLabs: espera fechar o parágrafo (ou juntar um bom pedaço)
     if (fim > 0) { enfileirarFala(resto.slice(0, fim)); L.ate += fim; }
   };
   L.fecharParte = () => { if (viva() && L.parte) { enfileirarFala(L.parte.texto.slice(L.ate)); L.ate = L.parte.texto.length; } };

@@ -9,14 +9,23 @@ const lerCorpo = (req) => new Promise((ok) => { let b = ''; req.on('data', (d) =
 
 // Mensagem ditada, corrigida sozinha antes de enviar
 const PEDIDO_ENVIO = 'corrija acentuação, ortografia, concordância e pontuação; ponha minúscula onde a maiúscula caiu no meio da frase; separe palavras grudadas; '
-  + 'tire palavras repetidas sem querer pelo ditado ("falo falo falo" vira "falo"). Conserve as palavras, a ordem, o tom informal, os nomes próprios (Claudete, Claude, Remotion…), os links e os caminhos de arquivo';
+  + 'tire palavras repetidas sem querer pelo ditado ("falo falo falo" vira "falo"). NUNCA troque uma palavra por outra, mesmo que ela pareça errada ou sem sentido. Conserve as palavras, a ordem, o tom informal, os nomes próprios (Claudete, Claude, Remotion…), os links e os caminhos de arquivo';
 const palavrasDe = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+function parecidas(a, b) { // até 40% das letras diferentes: "conversaçao" e "conversação", "quere" e "querem"
+  if (a.slice(0, 3) === b.slice(0, 3)) return true;
+  let v = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(v[j] + 1, n[j - 1] + 1, v[j - 1] + (a[i - 1] !== b[j - 1])); v = n; }
+  return v[b.length] <= Math.max(a.length, b.length) * 0.4;
+}
 // trava: se o corretor respondeu ao texto, resumiu ou inventou, a correção é descartada
 export function pareceMesmoTexto(antes, depois) {
   const a = palavrasDe(antes), d = palavrasDe(depois), tem = new Set(a), sobrou = new Set(d), unicas = [...tem];
   if (!a.length || !d.length || d.length > a.length * 1.3 + 3) return false;
   const colado = a.join('');
   const novas = d.filter((p) => !tem.has(p) && !(p.length > 2 && colado.includes(p))).length, sumiram = unicas.filter((p) => !sobrou.has(p)).length;
+  // palavra nova sem nenhuma parecida no que foi dito = o corretor trocou o que a pessoa falou, e não só a escrita
+  const trocadas = d.filter((p) => p.length > 3 && !tem.has(p) && !colado.includes(p) && !unicas.some((o) => parecidas(o, p))).length;
+  if (trocadas > Math.floor(a.length / 60)) return false;
   return novas <= Math.max(2, d.length * 0.25) && sumiram <= Math.max(2, unicas.length * 0.3);
 }
 

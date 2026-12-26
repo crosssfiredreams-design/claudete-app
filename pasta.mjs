@@ -87,17 +87,43 @@ export function usar(caminho, opcoes) {
   return { ok: true, caminho: v.caminho, externo: v.externo };
 }
 
-// janela do sistema para escolher a pasta (Mac: Finder · Windows: janela de pastas)
-export function janelaEscolher() {
+// janela do sistema para escolher (ou criar) uma pasta (Mac: Finder · Windows: janela de pastas)
+// comeco = pasta em que a janela já abre. O texto e o caminho vão como dados, nunca dentro do comando.
+let janelaAberta = false;
+const JANELA_MAC = ['on run argv', 'tell me to activate', 'if (item 2 of argv) is "" then', 'return POSIX path of (choose folder with prompt (item 1 of argv))', 'else', 'return POSIX path of (choose folder with prompt (item 1 of argv) default location (POSIX file (item 2 of argv)))', 'end if', 'end run'];
+export function janelaEscolher(titulo = 'Escolha a pasta da Claudete (conversas, skills e arquivos)', comeco = '') {
+  if (janelaAberta) return Promise.resolve({ ok: false, erro: 'A janela de escolher pasta já está aberta. Procure por ela atrás das outras janelas.' });
+  janelaAberta = true;
+  while (comeco && !fs.existsSync(comeco)) { const pai = path.dirname(comeco); comeco = pai === comeco ? '' : pai; } // a pasta sumiu: abre na de cima
   return new Promise((ok) => {
     const fim = (e, out) => ok(e ? { ok: false, cancelou: /-128|cancel/i.test(String(e.message) + out), erro: 'a janela de escolher pasta não abriu' } : (String(out).trim() ? { ok: true, caminho: String(out).trim() } : { ok: false, cancelou: true }));
     if (process.platform === 'darwin') {
-      execFile('osascript', ['-e', 'POSIX path of (choose folder with prompt "Escolha a pasta da Claudete (conversas, skills e arquivos)")'], { timeout: 300000 }, (e, out) => fim(e, out));
+      execFile('osascript', [...JANELA_MAC.flatMap((l) => ['-e', l]), titulo, comeco], { timeout: 300000 }, (e, out) => fim(e, out));
     } else if (process.platform === 'win32') {
-      const ps = "Add-Type -AssemblyName System.Windows.Forms; $f=New-Object System.Windows.Forms.FolderBrowserDialog; $f.Description='Escolha a pasta da Claudete'; $f.ShowNewFolderButton=$true; $dono=New-Object System.Windows.Forms.Form; $dono.TopMost=$true; if($f.ShowDialog($dono) -eq 'OK'){ [Console]::Write($f.SelectedPath) }";
+      const txt = (s) => "'" + String(s).replace(/['‘’‚‛]/g, '$&$&') + "'"; // o PowerShell também fecha o texto com aspas curvas
+      const ps = `Add-Type -AssemblyName System.Windows.Forms; $f=New-Object System.Windows.Forms.FolderBrowserDialog; $f.Description=${txt(titulo)}; $f.SelectedPath=${txt(comeco)}; $f.ShowNewFolderButton=$true; $dono=New-Object System.Windows.Forms.Form; $dono.TopMost=$true; if($f.ShowDialog($dono) -eq 'OK'){ [Console]::Write($f.SelectedPath) }`;
       powershell(ps, { timeout: 300000 }).then((out) => fim(null, out), (e) => fim(e, '')); // na frente do navegador e com os acentos certos
     } else ok({ ok: false, erro: 'cole o caminho da pasta no campo' });
-  });
+  }).finally(() => { janelaAberta = false; });
+}
+// o mesmo, para escolher um VÍDEO
+const ARQUIVO_MAC = ['on run argv', 'tell me to activate', 'return POSIX path of (choose file with prompt (item 1 of argv) of type {"public.movie"})', 'end run'];
+export function janelaArquivo(titulo) {
+  if (janelaAberta) return Promise.resolve({ ok: false, erro: 'Já tem uma janela de escolher aberta. Procure por ela atrás das outras janelas.' });
+  janelaAberta = true;
+  return new Promise((ok) => {
+    const fim = (e, out) => ok(e ? { ok: false, cancelou: /-128|cancel/i.test(String(e.message)), erro: 'a janela de escolher vídeo não abriu' } : (String(out).trim() ? { ok: true, caminho: String(out).trim() } : { ok: false, cancelou: true }));
+    if (process.platform === 'darwin') execFile('osascript', [...ARQUIVO_MAC.flatMap((l) => ['-e', l]), titulo], { timeout: 300000 }, fim);
+    else if (process.platform === 'win32') powershell("Add-Type -AssemblyName System.Windows.Forms; $f=New-Object System.Windows.Forms.OpenFileDialog; $f.Title=$env:CLAUDETE_TITULO; $f.Filter='Videos|*.mp4;*.mov;*.mkv;*.webm;*.m4v;*.avi'; $dono=New-Object System.Windows.Forms.Form; $dono.TopMost=$true; if($f.ShowDialog($dono) -eq 'OK'){ [Console]::Write($f.FileName) }", { env: { CLAUDETE_TITULO: titulo }, timeout: 300000 }).then((out) => fim(null, out), (e) => fim(e, ''));
+    else ok({ ok: false, erro: 'este sistema não tem janela de escolher' });
+  }).finally(() => { janelaAberta = false; });
+}
+// o Safari derruba pedido parado por ~60 s: enquanto a pessoa escolhe com calma, vai mandando espaços (não atrapalham o JSON)
+export async function responderJanela(res, janela) {
+  res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.write(' ');
+  const pulso = setInterval(() => res.write(' '), 15000);
+  let r; try { r = await janela; } catch (e) { r = { ok: false, erro: e.message }; } finally { clearInterval(pulso); }
+  res.end(JSON.stringify(r));
 }
 
 // ---------- trocar de pasta: copia tudo, confere e só então troca ----------
@@ -180,7 +206,7 @@ export async function trocar(destino, querOffline = false) {
 export async function rotaPasta(req, res, url, json, corpo, { ocupado, reiniciar }) {
   const p = url.pathname;
   if (p === '/api/pasta' && req.method === 'GET') return json(res, 200, { ...resolver(), trancadas: fs.existsSync(path.join(CONFIG_DIR, 'chaves-trancadas.json')), configurada: lerConfig().pasta || null, troca: trocando, ultimaTroca: lerConfig().ultimaTroca || null, sistema: process.platform, sugestao: path.join(os.homedir(), 'Documents', 'Claudete') });
-  if (p === '/api/pasta/janela' && req.method === 'POST') { const r = await janelaEscolher(); if (r.ok) r.caminho = pastaCerta(path.resolve(r.caminho)); return json(res, 200, r); }
+  if (p === '/api/pasta/janela' && req.method === 'POST') return responderJanela(res, janelaEscolher().then((r) => (r.ok ? { ...r, caminho: pastaCerta(path.resolve(r.caminho)) } : r)));
   if (p === '/api/pasta/abrir' && req.method === 'POST') { const r = resolver(); if (!r.pronta) return json(res, 400, { erro: 'a pasta não está disponível' }); abrirPasta(r.workdir); return json(res, 200, { ok: true }); }
   if (p === '/api/pasta/validar' && req.method === 'POST') { const b = await corpo(req); return json(res, 200, validar(b.caminho)); }
   if (p === '/api/pasta/usar' && req.method === 'POST') { // 1ª vez (ou disco desligado → escolher outra)
